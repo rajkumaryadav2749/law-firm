@@ -1,9 +1,33 @@
 import { Router } from 'express';
 
+import { buildOpenApiDocument } from '@/config/openapi.js';
 import healthRoutes from '@/routes/health.routes.js';
 
-const apiRouter = Router();
+export interface CreateApiRouterOptions {
+  apiPrefix?: string;
+  enableOpenApiDocs?: boolean;
+}
 
-apiRouter.use(healthRoutes);
+/**
+ * Builds the versioned `/api/v1` router. OpenAPI 3.1 JSON stays fail-closed
+ * (`404`) unless `enableOpenApiDocs` is explicitly `true`.
+ */
+export function createApiRouter(options: CreateApiRouterOptions = {}): Router {
+  const apiRouter = Router();
+  const apiPrefix = options.apiPrefix ?? '/api/v1';
 
-export default apiRouter;
+  apiRouter.use(healthRoutes);
+
+  if (options.enableOpenApiDocs === true) {
+    apiRouter.get('/openapi.json', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json(buildOpenApiDocument({ apiPrefix }));
+    });
+  }
+
+  return apiRouter;
+}
+
+const defaultApiRouter = createApiRouter({ enableOpenApiDocs: false });
+
+export default defaultApiRouter;

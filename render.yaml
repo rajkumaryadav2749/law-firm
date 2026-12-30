@@ -1,0 +1,96 @@
+# ==============================================================================
+# Non-Production Preview Deployment Blueprint (Render — Sub-phase 010.2)
+# ------------------------------------------------------------------------------
+# Declarative preview baseline ONLY. No live cloud service is provisioned by
+# committing this file, and NO secrets are stored or auto-generated here.
+# Every sensitive or environment-specific value uses `sync: false` and must be
+# supplied manually in the hosting secret manager before first deploy.
+#
+# Production hosting MUST use an India-resident region (ap-south-1) paired with
+# an isolated MongoDB Atlas production replica set, S3/R2 private bucket, and
+# managed TLS Redis (ADR-010). NEVER reuse preview/staging credentials in prod.
+# ==============================================================================
+
+services:
+  - type: web
+    name: law-firm-erp-api-preview
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeploy: false
+    buildCommand: npm --prefix server ci && npm --prefix server run build
+    startCommand: npm --prefix server run start
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: NODE_ENV
+        value: staging
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: API_PREFIX
+        value: /api/v1
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: STORAGE_PROVIDER
+        value: s3
+      - key: S3_REGION
+        value: ap-south-1
+      - key: S3_FORCE_PATH_STYLE
+        value: 'false'
+      - key: QUEUE_PROVIDER
+        value: redis
+      - key: LOG_LEVEL
+        value: info
+      - key: ENABLE_OPENAPI_DOCS
+        value: 'true'
+      # --- Secret & environment-specific values (set manually; never commit) --
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: JWT_FIRM_ACCESS_SECRET
+        sync: false
+      - key: JWT_FIRM_REFRESH_SECRET
+        sync: false
+      - key: JWT_PLATFORM_ACCESS_SECRET
+        sync: false
+      - key: JWT_PLATFORM_REFRESH_SECRET
+        sync: false
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
+
+  - type: web
+    name: law-firm-erp-web-preview
+    runtime: static
+    autoDeploy: false
+    buildCommand: npm --prefix client ci && npm --prefix client run build
+    staticPublishPath: client/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_APP_ENV
+        value: staging
+      - key: VITE_APP_NAME
+        value: Multi-Firm Law Firm Management System
+      - key: VITE_SHOW_PROTOTYPE_BANNER
+        value: 'true'
+      # Exact HTTPS preview API base URL ending in /api/v1 (never localhost)
+      - key: VITE_API_BASE_URL
+        sync: false

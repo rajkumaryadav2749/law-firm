@@ -63,7 +63,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/src/seeds/**/*.ts', '**/src/server.ts'],
+    files: ['**/src/seeds/**/*.ts'],
     rules: {
       'no-console': 'off',
     },

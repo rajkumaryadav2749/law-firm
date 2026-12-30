@@ -28,24 +28,27 @@ Before writing code or opening a PR for **any** phase or sub-phase:
 
 ---
 
-## 3. Recommended GitHub Branch Protection Policy
+## 3. GitHub Branch Protection Checklist (`main` & `develop`)
 
-Apply these settings when the remote GitHub repository is connected (CI checks are wired in Sub-phase `010.1`):
+Apply these exact settings in **GitHub → Settings → Branches → Branch protection rules** (required check names match the exact job display names in [.github/workflows/ci.yml](./workflows/ci.yml)):
 
 ### `main` (and `staging` release branches)
-- **Require a pull request before merging:**
+- [ ] **Require a pull request before merging:**
   - Minimum **1** approving review for standard changes.
   - Minimum **2** approving reviews including `@security-lead` / `@tech-lead` (via [CODEOWNERS](./CODEOWNERS)) for `AGENTS.md`, `server/src/middlewares/`, `server/src/repositories/`, `server/src/models/`, `server/src/services/`, `server/src/utils/`, `server/tests/`, and `client/src/routes/`.
-- **Dismiss stale pull request approvals** when new commits are pushed.
-- **Require review from Code Owners.**
-- **Require status checks to pass before merging** *(wired in `010.1`)*: `lint`, `format:check`, `typecheck`, `test`, `test:coverage`, `build`, `test:e2e`, `audit`.
-- **Require branches to be up to date** before merging.
-- **Require conversation resolution** before merging.
-- **Require linear history** (squash merge or rebase merge preferred).
-- **Block force pushes and branch deletions** (enforce restrictions on admins for release tags).
+- [ ] **Dismiss stale pull request approvals** when new commits are pushed.
+- [ ] **Require review from Code Owners.**
+- [ ] **Require status checks to pass before merging** (select exact GitHub Actions check names from `CI Quality Gate`):
+  - **`Quality & Build`** *(runs `lint`, `format:check`, `typecheck`, `test:coverage` incl. `test`, `build`, and `audit`)*
+  - **`E2E (Chromium)`** *(runs headless Chromium Playwright suite against built `client/dist/`)*
+- [ ] **Require branches to be up to date** before merging.
+- [ ] **Require conversation resolution** before merging.
+- [ ] **Require linear history** (squash merge or rebase merge preferred).
+- [ ] **Block force pushes and branch deletions** (enforce on admins for release tags).
+- [ ] **Preview gate check** *(for milestone/UI PRs once hosting is connected)*: verify non-production preview API `/api/v1/health/live` and preview web route return HTTP `200` (see Section 6).
 
-### `develop` *(when used)*
-- Require PR (minimum 1 approval), dismiss stale reviews, require status checks (`typecheck`, `lint`, `test`, `build`), block force pushes and branch deletions.
+### `develop` *(when team > 1)*
+- [ ] Require PR (minimum **1** approval), dismiss stale reviews, require status checks **`Quality & Build`** and **`E2E (Chromium)`**, require conversation resolution, and block force pushes and branch deletions.
 
 ---
 
@@ -115,3 +118,30 @@ Every PR targeting `main` (or `staging`) MUST pass all 8 automated checks before
 | 6 | `npm run build` | Production compilation (`server/dist/` and `client/dist/`, zero test leakage) |
 | 7 | `npm run test:e2e` | Headless Chromium Playwright smoke/E2E suite against built `client/` preview |
 | 8 | `npm run audit` | High/critical dependency vulnerability gate across root, `server/`, and `client/` |
+
+---
+
+## 6. Four-Environment Separation & Preview Deployment Baseline (`010.2` – `010.3`)
+
+### Environment Separation Matrix (`ADR-010`, synced with `env.ts`)
+
+| Dimension | `local` | `development` | `staging` *(incl. preview)* | `production` |
+|---|---|---|---|---|
+| **MongoDB Atlas** | Isolated dev DB (`law_firm_erp_dev`) or offline `local-mongo` `rs0` | Shared team dev Atlas cluster (`ap-south-1`), non-prod DB only | Dedicated staging Atlas cluster (`ap-south-1`); **zero** real client PII | Isolated prod Atlas replica set (`ap-south-1`), daily snapshots + PITR (`H-11`) |
+| **Storage Provider** | `local` (`server/storage/`) or optional MinIO | `local` or private dev S3/R2 bucket | `s3` (private bucket only; no public access) | `s3` (private versioned India-region bucket; IAM least privilege) |
+| **Queue Provider** | `inprocess` | `inprocess` or optional local Redis | `redis` (TLS `rediss://`) | `redis` (managed TLS `rediss://` + `Playwright` worker) |
+| **Cookies & CORS** | `COOKIE_SECURE=false`, `localhost:5173` | `COOKIE_SECURE=false`, dev origins | `COOKIE_SECURE=true`, `TRUST_PROXY=true`, exact HTTPS origins | `COOKIE_SECURE=true`, `TRUST_PROXY=true`, exact HTTPS origins only |
+| **`ENABLE_OPENAPI_DOCS`** | `true` | `true` | `true` | **`false`** *(enforced by Zod)* |
+| **`VITE_SHOW_PROTOTYPE_BANNER`** | `true` | `true` | `true` *(preview / `DEMO 1`)* | **`false`** *(enforced by Zod)* |
+| **Secrets Management** | Local gitignored `.env` (`seed:dev` blocked on `prod`/`live`) | Individual gitignored `.env` / dev secret vault | Hosting secret manager (`sync: false` in `render.yaml`); unique random keys | Dedicated prod secret manager / KMS; zero reuse from dev/staging |
+
+*(Hard isolation rule: NEVER share MongoDB databases, S3/R2 buckets, Redis instances, `JWT_*_SECRET` values, or `FIELD_ENCRYPTION_KEY` across any two environments.)*
+
+### Non-Production Preview Blueprint ([render.yaml](../render.yaml)) & Smoke-Test Procedure
+- `render.yaml` is a **declarative, non-production preview blueprint** (`autoDeploy: false`, `sync: false` placeholders only — **zero** auto-generated secrets and **zero** live cloud service provisioned until connected manually).
+- Because preview runs with `NODE_ENV=staging` (enforced by `server/src/config/env.ts`), supply isolated staging/preview values for `MONGODB_URI`, `CORS_ORIGIN`, `FIELD_ENCRYPTION_KEY`, all 4 distinct `JWT_*_SECRET` keys, `S3_*`, `REDIS_URL`, and `VITE_API_BASE_URL` before first deploy.
+- **Production residency note:** Production hosting MUST run in an India-resident region (`ap-south-1` per `ADR-010`), NOT the non-production Render preview `singapore` region.
+- **Preview Smoke-Test Checklist (after manual deploy):**
+  1. `GET https://<preview-api-host>/api/v1/health/live` → HTTP `200`, JSON `{ "success": true, "data": { "status": "ok", ... } }`, no `x-powered-by` header.
+  2. `GET https://<preview-web-host>/` → HTTP `200`, page title `Multi-Firm Law Firm Management System`, `SCAFFOLDING · NON-PRODUCTION` pill visible, warm `#F5F3EE` canvas rendered, zero console/page errors.
+  3. Confirm SPA deep-link rewrite serves `index.html` with HTTP `200` on a client route.

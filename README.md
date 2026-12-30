@@ -282,9 +282,10 @@ mongorestore --uri="$RESTORE_MONGODB_URI" --gzip \
 - [06-solution-architecture-and-adrs.md](file:///c:/Users/inoce/Desktop/new%20project/docs/06-solution-architecture-and-adrs.md) — Frozen stack (`v1.2`), clean `client/` + `server/` MVC tree, REST `/api/v1` contract, 10 ADRs & synced `.env` contracts
 - [phase-tracker.md](file:///c:/Users/inoce/Desktop/new%20project/docs/phase-tracker.md) — Master 100-phase governance tracker (`P001`–`P100`)
 
-### Governance & Contributing
+### Governance, Preview & Contributing
 - [AGENTS.md](file:///c:/Users/inoce/Desktop/new%20project/AGENTS.md) — Mandatory pre-phase read rule, precedence, and 8 locked Pre-P012 guardrails
-- [CONTRIBUTING.md](file:///c:/Users/inoce/Desktop/new%20project/.github/CONTRIBUTING.md) — Branching strategy, recommended branch protection, and semantic commit standard
+- [CONTRIBUTING.md](file:///c:/Users/inoce/Desktop/new%20project/.github/CONTRIBUTING.md) — Branching, exact GitHub Branch Protection checklist (`Quality & Build`, `E2E (Chromium)`), 4-environment separation matrix, testing/CI policy, and preview smoke-test procedure
+- [render.yaml](file:///c:/Users/inoce/Desktop/new%20project/render.yaml) — Declarative non-production preview blueprint (`sync: false` placeholders only; no live cloud service deployed until connected manually)
 
 ### Authoritative Source PDFs *(Immutable — Do Not Modify)*
 - `docs/Multi_Firm_Law_Firm_Complete_Project_SRS_Master_Handover_v1.0.pdf` (Business & Functional Authority)
