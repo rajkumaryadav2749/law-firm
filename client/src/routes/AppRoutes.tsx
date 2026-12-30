@@ -1,0 +1,66 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+
+import { clientEnv } from '@/config/env';
+import { AcceptInvitePage } from '@/features/auth/pages/AcceptInvitePage';
+import { AccountDisabledPage } from '@/features/auth/pages/AccountDisabledPage';
+import { FirmLoginPage } from '@/features/auth/pages/FirmLoginPage';
+import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
+import { PlatformLoginPage } from '@/features/auth/pages/PlatformLoginPage';
+import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage';
+import { SessionExpiredPage } from '@/features/auth/pages/SessionExpiredPage';
+import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage';
+import { ShellLayout } from '@/layouts/ShellLayout';
+import { ProtectedRoute } from '@/routes/ProtectedRoute';
+import { useAuthStore } from '@/store/authStore';
+
+function HomeRedirect() {
+  const status = useAuthStore((state) => state.status);
+  const actor = useAuthStore((state) => state.actor);
+
+  if (status === 'authenticated' && actor) {
+    return <Navigate to={actor.actorType === 'platformAdmin' ? '/platform' : '/firm'} replace />;
+  }
+  return <Navigate to="/login" replace />;
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<FirmLoginPage />} />
+      <Route path="/platform/login" element={<PlatformLoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/accept-invite" element={<AcceptInvitePage />} />
+      <Route path="/session-expired" element={<SessionExpiredPage />} />
+      <Route path="/account-disabled" element={<AccountDisabledPage />} />
+      <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+      <Route
+        path="/firm/*"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']}>
+            <ShellLayout mode="authenticated" />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/platform/*"
+        element={
+          <ProtectedRoute allowedActorTypes={['platformAdmin']}>
+            <ShellLayout mode="authenticated" />
+          </ProtectedRoute>
+        }
+      />
+
+      {clientEnv.VITE_SHOW_PROTOTYPE_BANNER ? (
+        <Route path="/prototype" element={<ShellLayout mode="prototype" />} />
+      ) : (
+        <Route path="/prototype" element={<Navigate to="/login" replace />} />
+      )}
+
+      <Route path="/" element={<HomeRedirect />} />
+      <Route path="*" element={<HomeRedirect />} />
+    </Routes>
+  );
+}

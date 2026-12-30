@@ -16,11 +16,15 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.1.0",
     "@radix-ui/react-slot": "^1.5.6",
+    "axios": "^1.23.0",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.97.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-hook-form": "^7.94.0",
+    "react-router-dom": "^7.18.8",
     "zod": "^4.6.7",
     "zustand": "^5.1.1"
   },

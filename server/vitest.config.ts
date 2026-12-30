@@ -10,7 +10,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts'],
     globals: false,
     clearMocks: true,
     restoreMocks: true,
@@ -19,7 +19,12 @@ export default defineConfig({
       reportsDirectory: './coverage',
       reporter: ['text', 'lcov', 'json-summary'],
       include: ['src/**/*.ts'],
-      exclude: ['src/server.ts', 'src/seeds/seed.ts', 'src/seeds/verify-replica-set.ts'],
+      exclude: [
+        'src/server.ts',
+        'src/seeds/seed.ts',
+        'src/seeds/verify-replica-set.ts',
+        'src/models/migrations/migrate.ts',
+      ],
       thresholds: {
         statements: 55,
         branches: 50,

@@ -1,8 +1,33 @@
+import type { UserType } from '@/constants/enums.js';
+
 export interface ValidatedRequestParts {
   body?: unknown;
   query?: unknown;
   params?: unknown;
 }
+
+export interface FirmAuthContext {
+  actorType: 'firmUser';
+  actorId: string;
+  sessionId: string;
+  firmId: string;
+  firmCode: string;
+  userType: UserType;
+  roleTemplateId: string;
+  authzVersion: number;
+  mustResetPassword: boolean;
+}
+
+export interface PlatformAuthContext {
+  actorType: 'platformAdmin';
+  actorId: string;
+  sessionId: string;
+  firmId: null;
+  authzVersion: number;
+  mustResetPassword: boolean;
+}
+
+export type AuthenticatedRequestContext = FirmAuthContext | PlatformAuthContext;
 
 declare global {
   namespace Express {
@@ -10,6 +35,7 @@ declare global {
       requestId: string;
       correlationId: string;
       validated?: ValidatedRequestParts;
+      auth?: AuthenticatedRequestContext;
     }
   }
 }

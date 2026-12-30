@@ -1,7 +1,13 @@
-import { ShellLayout } from '@/layouts/ShellLayout';
+import { BrowserRouter } from 'react-router-dom';
+
+import { AppRoutes } from '@/routes/AppRoutes';
 
 export function App() {
-  return <ShellLayout />;
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  );
 }
 
 export default App;

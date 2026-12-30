@@ -14,6 +14,7 @@ import {
   Gavel,
   Globe,
   LayoutDashboard,
+  LogOut,
   type LucideIcon,
   Menu,
   PanelLeftClose,
@@ -27,7 +28,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -40,7 +42,9 @@ import {
   type PanelIconName,
   STATIC_FIRM_BADGE,
 } from '@/config/panels';
-import { useUiStore } from '@/store/uiStore';
+import { logoutSession } from '@/features/auth/authApi';
+import { type AuthActor, useAuthStore } from '@/store/authStore';
+import { type PanelId, useUiStore } from '@/store/uiStore';
 
 const ICON_MAP: Record<PanelIconName, LucideIcon> = {
   activity: Activity,
@@ -70,6 +74,8 @@ interface SidebarContentProps {
   panel: PanelConfig;
   activeNavKey: string;
   collapsed: boolean;
+  footerTitle: string;
+  footerSubtitle: string;
   onSelectNav: (key: string) => void;
   onToggleCollapse?: () => void;
   onCloseMobile?: () => void;
@@ -79,6 +85,8 @@ function SidebarContent({
   panel,
   activeNavKey,
   collapsed,
+  footerTitle,
+  footerSubtitle,
   onSelectNav,
   onToggleCollapse,
   onCloseMobile,
@@ -170,18 +178,34 @@ function SidebarContent({
 
       {collapsed ? null : (
         <div className="border-t border-brand-secondary px-4 py-3 text-xs text-muted">
-          <p className="truncate font-medium text-surface/90">
-            {panel.isPlatform ? 'Platform Governance' : STATIC_FIRM_BADGE.firmCode}
-          </p>
-          <p className="truncate">DEMO 1 · Mock Navigation</p>
+          <p className="truncate font-medium text-surface/90">{footerTitle}</p>
+          <p className="truncate">{footerSubtitle}</p>
         </div>
       )}
     </div>
   );
 }
 
-export function ShellLayout() {
-  const activePanel = useUiStore((state) => state.activePanel);
+function resolveAuthenticatedPanelId(actor: AuthActor | null): PanelId {
+  if (!actor) return 'firm-admin';
+  if (actor.actorType === 'platformAdmin') return 'super-admin';
+  if (actor.userType === 'firmAdmin') return 'firm-admin';
+  if (actor.userType === 'staff') return 'staff';
+  return 'user';
+}
+
+export interface ShellLayoutProps {
+  mode?: 'authenticated' | 'prototype';
+}
+
+export function ShellLayout({ mode = 'prototype' }: ShellLayoutProps) {
+  const navigate = useNavigate();
+  const isAuthenticatedMode = mode === 'authenticated';
+
+  const authActor = useAuthStore((state) => state.actor);
+  const clearSession = useAuthStore((state) => state.clearSession);
+
+  const uiActivePanel = useUiStore((state) => state.activePanel);
   const sidebarCollapsed = useUiStore((state) => state.sidebarCollapsed);
   const mobileDrawerOpen = useUiStore((state) => state.mobileDrawerOpen);
   const activeNavKey = useUiStore((state) => state.activeNavKey);
@@ -190,10 +214,51 @@ export function ShellLayout() {
   const setMobileDrawerOpen = useUiStore((state) => state.setMobileDrawerOpen);
   const setActiveNavKey = useUiStore((state) => state.setActiveNavKey);
 
+  const [signingOut, setSigningOut] = useState(false);
+
+  const activePanel = isAuthenticatedMode ? resolveAuthenticatedPanelId(authActor) : uiActivePanel;
   const panel = PANEL_DEFINITIONS[activePanel];
   const activeNavItem =
     panel.navItems.find((item) => item.key === activeNavKey) ?? panel.navItems[0]!;
   const fyInfo = getIndianFinancialYearInfo();
+
+  const scopeBadgeText =
+    isAuthenticatedMode && authActor
+      ? authActor.actorType === 'platformAdmin'
+        ? 'GLOBAL PLATFORM SCOPE'
+        : `${authActor.firmCode} · ${authActor.firmDisplayName}`
+      : panel.scopeBadge;
+
+  const footerTitle =
+    isAuthenticatedMode && authActor
+      ? authActor.actorType === 'platformAdmin'
+        ? authActor.adminName
+        : authActor.firmCode
+      : panel.isPlatform
+        ? 'Platform Governance'
+        : STATIC_FIRM_BADGE.firmCode;
+
+  const footerSubtitle =
+    isAuthenticatedMode && authActor
+      ? authActor.actorType === 'platformAdmin'
+        ? 'Super Admin Session'
+        : authActor.fullName
+      : 'DEMO 1 · Mock Navigation';
+
+  const handleSignOut = async () => {
+    if (!authActor) return;
+    setSigningOut(true);
+    const targetLogin = authActor.actorType === 'platformAdmin' ? '/platform/login' : '/login';
+    try {
+      await logoutSession(authActor.actorType);
+    } catch {
+      // Clear client session state even if network/session is already gone
+    } finally {
+      clearSession('logout');
+      setSigningOut(false);
+      navigate(targetLogin, { replace: true });
+    }
+  };
 
   useEffect(() => {
     if (!mobileDrawerOpen) {
@@ -228,6 +293,8 @@ export function ShellLayout() {
             panel={panel}
             activeNavKey={activeNavItem.key}
             collapsed={sidebarCollapsed}
+            footerTitle={footerTitle}
+            footerSubtitle={footerSubtitle}
             onSelectNav={setActiveNavKey}
             onToggleCollapse={toggleSidebar}
           />
@@ -246,6 +313,8 @@ export function ShellLayout() {
                 panel={panel}
                 activeNavKey={activeNavItem.key}
                 collapsed={false}
+                footerTitle={footerTitle}
+                footerSubtitle={footerSubtitle}
                 onSelectNav={setActiveNavKey}
                 onCloseMobile={() => setMobileDrawerOpen(false)}
               />
@@ -304,7 +373,7 @@ export function ShellLayout() {
                 ) : (
                   <Building2 className="h-3.5 w-3.5 text-muted-readable" aria-hidden="true" />
                 )}
-                <span>{panel.scopeBadge}</span>
+                <span>{scopeBadgeText}</span>
               </Badge>
 
               <Badge
@@ -324,42 +393,50 @@ export function ShellLayout() {
               >
                 <Bell className="h-4 w-4 text-muted-readable" aria-hidden="true" />
               </Button>
+
+              {isAuthenticatedMode && authActor ? (
+                <Button variant="secondary" size="sm" disabled={signingOut} onClick={handleSignOut}>
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{signingOut ? 'Signing out...' : 'Sign out'}</span>
+                </Button>
+              ) : null}
             </div>
           </header>
 
           <main id="main-content" className="flex-1 bg-canvas px-4 py-6 lg:px-6">
             <div className="mx-auto max-w-7xl space-y-6">
-              {/* DEMO 1 Panel Preview Control (Switches mocked role panel ONLY — NOT a firm switcher) */}
-              <section
-                aria-label="DEMO 1 panel preview selector"
-                className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="text-xs font-semibold tracking-wide text-muted-readable uppercase">
-                    DEMO 1 Panel Preview
-                  </p>
-                  <p className="text-xs text-muted-readable">
-                    Inspect all 4 panel layouts with mock data (no auth, no firm switcher).
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {PANEL_ORDER.map((panelId) => {
-                    const option = PANEL_DEFINITIONS[panelId];
-                    const isActive = panelId === activePanel;
-                    return (
-                      <Button
-                        key={panelId}
-                        size="sm"
-                        variant={isActive ? 'accent' : 'secondary'}
-                        aria-pressed={isActive}
-                        onClick={() => setActivePanel(panelId)}
-                      >
-                        {option.shortLabel}
-                      </Button>
-                    );
-                  })}
-                </div>
-              </section>
+              {isAuthenticatedMode ? null : (
+                <section
+                  aria-label="DEMO 1 panel preview selector"
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="text-xs font-semibold tracking-wide text-muted-readable uppercase">
+                      DEMO 1 Panel Preview
+                    </p>
+                    <p className="text-xs text-muted-readable">
+                      Inspect all 4 panel layouts with mock data (no auth, no firm switcher).
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {PANEL_ORDER.map((panelId) => {
+                      const option = PANEL_DEFINITIONS[panelId];
+                      const isActive = panelId === activePanel;
+                      return (
+                        <Button
+                          key={panelId}
+                          size="sm"
+                          variant={isActive ? 'accent' : 'secondary'}
+                          aria-pressed={isActive}
+                          onClick={() => setActivePanel(panelId)}
+                        >
+                          {option.shortLabel}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
               {/* Active Panel / Route Heading */}
               <section className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

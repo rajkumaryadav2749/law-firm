@@ -211,7 +211,7 @@ mongorestore --uri="$RESTORE_MONGODB_URI" --gzip \
 
 ## Complete Root Commands Reference
 
-*(All 38 scripts in root `package.json`; use `npm.cmd` on Windows PowerShell.)*
+*(All 42 scripts in root `package.json`; use `npm.cmd` on Windows PowerShell.)*
 
 | Command | Action |
 |---|---|
@@ -250,6 +250,10 @@ mongorestore --uri="$RESTORE_MONGODB_URI" --gzip \
 | `npm run services:up:local-mongo` | Start `parity` + offline `local-mongo` (`rs0`) profile |
 | `npm run services:down` | Stop all optional Docker Compose services |
 | `npm run db:verify-rs` | Verify replica-set topology & ACID commit/rollback probe |
+| `npm run db:migrate:dry-run` | Preview pending migrations, `$jsonSchema` validators & indexes offline (no DB writes) |
+| `npm run db:migrate:status` | Check applied vs. pending migrations in `_schema_migrations` |
+| `npm run db:migrate` | Apply pending migrations idempotently with checksum verification |
+| `npm run test:db` | Run live replica-set DB integration suite (`server/tests/db/`, fails fast if URI missing) |
 | `npm run seed:dry-run` | Preview synthetic seed modules & counts without connecting to DB |
 | `npm run seed:dev` | Run idempotent transaction-backed synthetic dev seed |
 | `npm run seed:reset` | Reset synthetic dev seed data inside a transaction |

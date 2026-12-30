@@ -5,9 +5,11 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 
 import { createHttpLogger, getDefaultLogger } from '@/config/logger.js';
+import type { ReadinessChecker } from '@/controllers/health.controller.js';
 import { createErrorHandler, notFoundHandler } from '@/middlewares/errorHandler.js';
 import { createApiRateLimiter, type RateLimiterOptions } from '@/middlewares/rateLimit.js';
 import { requestContextMiddleware } from '@/middlewares/requestContext.js';
+import type { AuthRouterDeps } from '@/routes/auth.routes.js';
 import { createApiRouter } from '@/routes/index.js';
 import { AppError } from '@/utils/appError.js';
 
@@ -19,6 +21,8 @@ export interface CreateAppOptions {
   ignoreHealthLive?: boolean;
   enableOpenApiDocs?: boolean;
   rateLimit?: Omit<RateLimiterOptions, 'apiPrefix'>;
+  checkReadiness?: ReadinessChecker;
+  auth?: AuthRouterDeps;
 }
 
 const DEFAULT_CORS_ORIGINS = ['http://localhost:5173'] as const;
@@ -84,6 +88,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       allowedHeaders: [
         'Content-Type',
         'Authorization',
+        'X-CSRF-Token',
         'X-Request-Id',
         'X-Correlation-Id',
         'Idempotency-Key',
@@ -108,7 +113,15 @@ export function createApp(options: CreateAppOptions = {}): Express {
   );
 
   // 9. Versioned REST API router
-  instance.use(apiPrefix, createApiRouter({ apiPrefix, enableOpenApiDocs }));
+  instance.use(
+    apiPrefix,
+    createApiRouter({
+      apiPrefix,
+      enableOpenApiDocs,
+      checkReadiness: options.checkReadiness,
+      auth: options.auth,
+    }),
+  );
 
   // 10. 404 handler & 11. Central error handler (MUST stay last)
   instance.use(notFoundHandler);

@@ -43,6 +43,10 @@
     "services:up:local-mongo": "docker compose --profile parity --profile local-mongo up -d",
     "services:down": "docker compose --profile parity --profile local-mongo down",
     "db:verify-rs": "npm --prefix server run db:verify-rs",
+    "db:migrate:dry-run": "npm --prefix server run db:migrate:dry-run",
+    "db:migrate:status": "npm --prefix server run db:migrate:status",
+    "db:migrate": "npm --prefix server run db:migrate",
+    "test:db": "npm --prefix server run test:db",
     "seed:dev": "npm --prefix server run seed:dev",
     "seed:dry-run": "npm --prefix server run seed:dry-run",
     "seed:reset": "npm --prefix server run seed:reset"

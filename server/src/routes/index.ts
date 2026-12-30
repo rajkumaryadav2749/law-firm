@@ -1,11 +1,15 @@
 import { Router } from 'express';
 
 import { buildOpenApiDocument } from '@/config/openapi.js';
-import healthRoutes from '@/routes/health.routes.js';
+import type { ReadinessChecker } from '@/controllers/health.controller.js';
+import { type AuthRouterDeps, createAuthRouter } from '@/routes/auth.routes.js';
+import { createHealthRouter } from '@/routes/health.routes.js';
 
 export interface CreateApiRouterOptions {
   apiPrefix?: string;
   enableOpenApiDocs?: boolean;
+  checkReadiness?: ReadinessChecker;
+  auth?: AuthRouterDeps;
 }
 
 /**
@@ -16,7 +20,11 @@ export function createApiRouter(options: CreateApiRouterOptions = {}): Router {
   const apiRouter = Router();
   const apiPrefix = options.apiPrefix ?? '/api/v1';
 
-  apiRouter.use(healthRoutes);
+  apiRouter.use(createHealthRouter({ checkReadiness: options.checkReadiness }));
+
+  if (options.auth) {
+    apiRouter.use('/auth', createAuthRouter(options.auth));
+  }
 
   if (options.enableOpenApiDocs === true) {
     apiRouter.get('/openapi.json', (_req, res) => {

@@ -1,15 +1,26 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { App } from '@/App';
 import { clientEnv } from '@/config/env';
 import { getIndianFinancialYearInfo, STATIC_FIRM_BADGE } from '@/config/panels';
+import { AppRoutes } from '@/routes/AppRoutes';
+import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 
-describe('App 4-panel DEMO 1 shell', () => {
+function renderPrototype() {
+  return render(
+    <MemoryRouter initialEntries={['/prototype']}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
+}
+
+describe('DEMO 1 4-panel prototype shell (/prototype)', () => {
   beforeEach(() => {
     useUiStore.getState().resetUiState();
+    useAuthStore.getState().resetAuthState();
   });
 
   afterEach(() => {
@@ -18,7 +29,7 @@ describe('App 4-panel DEMO 1 shell', () => {
   });
 
   it('renders Firm Admin default shell with static Firm Badge, no switcher combobox, FY pill, and 10 KPIs', () => {
-    render(<App />);
+    renderPrototype();
 
     expect(screen.getByText(clientEnv.VITE_APP_NAME)).toBeInTheDocument();
     expect(screen.getByTestId('prototype-banner')).toBeInTheDocument();
@@ -33,7 +44,7 @@ describe('App 4-panel DEMO 1 shell', () => {
 
   it('switches cleanly across all 4 panels enforcing panel boundaries in navigation and KPI counts', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderPrototype();
 
     const panelSwitcher = screen.getByRole('region', { name: /DEMO 1 panel preview selector/i });
 
@@ -64,7 +75,7 @@ describe('App 4-panel DEMO 1 shell', () => {
 
   it('updates active view heading and planned route when clicking a sidebar item', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderPrototype();
 
     await user.click(screen.getByRole('button', { name: 'Cause List' }));
     expect(
@@ -76,7 +87,7 @@ describe('App 4-panel DEMO 1 shell', () => {
 
   it('toggles desktop sidebar collapse and opens/closes mobile navigation drawer via Escape and buttons', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderPrototype();
 
     await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(useUiStore.getState().sidebarCollapsed).toBe(true);
@@ -84,8 +95,7 @@ describe('App 4-panel DEMO 1 shell', () => {
     expect(useUiStore.getState().sidebarCollapsed).toBe(false);
 
     await user.click(screen.getByRole('button', { name: 'Open navigation menu' }));
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -106,7 +116,7 @@ describe('App 4-panel DEMO 1 shell', () => {
     );
   });
 
-  it('hides the DEMO 1 prototype banner when VITE_SHOW_PROTOTYPE_BANNER is false', async () => {
+  it('redirects /prototype to /login and hides banner when VITE_SHOW_PROTOTYPE_BANNER is false', async () => {
     vi.resetModules();
     vi.doMock('@/config/env', () => ({
       clientEnv: {
@@ -115,12 +125,16 @@ describe('App 4-panel DEMO 1 shell', () => {
       },
     }));
 
-    const { App: HiddenBannerApp } = await import('@/App');
-    render(<HiddenBannerApp />);
+    const { AppRoutes: HiddenBannerRoutes } = await import('@/routes/AppRoutes');
+    render(
+      <MemoryRouter initialEntries={['/prototype']}>
+        <HiddenBannerRoutes />
+      </MemoryRouter>,
+    );
 
     expect(screen.queryByTestId('prototype-banner')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: /Firm Admin — Dashboard/i }),
+      screen.getByRole('heading', { level: 1, name: /Sign in to Law Firm Workspace/i }),
     ).toBeInTheDocument();
   });
 });

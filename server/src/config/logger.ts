@@ -130,6 +130,7 @@ export function createHttpLogger(
     customProps: (req) => ({
       requestId: req.requestId ?? '',
       correlationId: req.correlationId ?? '',
+      ...(req.auth ? { actorType: req.auth.actorType, firmId: req.auth.firmId } : {}),
     }),
     customLogLevel: (_req, res, err) => {
       if (err || res.statusCode >= 500) {

@@ -57,11 +57,16 @@ function buildLimiter(
 export function createApiRateLimiter(options: RateLimiterOptions = {}): RequestHandler {
   const apiPrefix = options.apiPrefix ?? '/api/v1';
   const healthLivePath = `${apiPrefix}/health/live`;
+  const healthReadyPath = `${apiPrefix}/health/ready`;
 
   return buildLimiter(
     options,
     { windowMs: DEFAULT_WINDOW_MS, limit: DEFAULT_API_LIMIT },
-    (req) => req.path === healthLivePath || req.path === '/health/live',
+    (req) =>
+      req.path === healthLivePath ||
+      req.path === healthReadyPath ||
+      req.path === '/health/live' ||
+      req.path === '/health/ready',
   );
 }
 

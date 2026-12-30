@@ -37,6 +37,7 @@ describe('OpenAPI 3.1.0 specification generator', () => {
     expect(doc.openapi).toBe('3.1.0');
     expect(doc.info.title).toBe('Multi-Firm Law Firm ERP API');
     expect(doc.paths['/api/v1/health/live']).toBeDefined();
+    expect(doc.paths['/api/v1/health/ready']).toBeDefined();
     expect(doc.paths['/api/v1/openapi.json']).toBeDefined();
     expect(doc.components.schemas.HealthLiveResponse).not.toHaveProperty('$schema');
 

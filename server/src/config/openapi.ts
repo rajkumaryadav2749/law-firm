@@ -1,6 +1,14 @@
 import { z, type ZodType } from 'zod';
 
 import { ERROR_CODES } from '@/constants/errorCodes.js';
+import {
+  acceptInviteSchema,
+  changePasswordSchema,
+  confirmPasswordResetSchema,
+  firmLoginSchema,
+  platformAdminLoginSchema,
+  requestPasswordResetSchema,
+} from '@/validations/auth.validation.js';
 
 export type OpenApiHttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -57,6 +65,19 @@ const healthLiveDataSchema = z.object({
 const healthLiveResponseSchema = z.object({
   success: z.literal(true),
   data: healthLiveDataSchema,
+  requestId: z.string(),
+});
+
+const healthReadyResponseSchema = z.object({
+  success: z.literal(true),
+  data: z.object({
+    status: z.literal('ready'),
+    service: z.string(),
+    checks: z.object({
+      database: z.literal('up'),
+    }),
+    timestamp: z.string(),
+  }),
   requestId: z.string(),
 });
 
@@ -129,6 +150,31 @@ export function buildOpenApiDocument(options: BuildOpenApiOptions = {}): Record<
         },
       },
     },
+    [`${apiPrefix}/health/ready`]: {
+      get: {
+        operationId: 'getHealthReady',
+        summary: 'API and database readiness probe',
+        tags: ['Health'],
+        responses: {
+          '200': {
+            description: 'API dependencies (MongoDB replica set) are ready',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/HealthReadyResponse' },
+              },
+            },
+          },
+          '503': {
+            description: 'Required service dependency is unavailable',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorEnvelope' },
+              },
+            },
+          },
+        },
+      },
+    },
     [`${apiPrefix}/openapi.json`]: {
       get: {
         operationId: 'getOpenApiSpec',
@@ -149,6 +195,306 @@ export function buildOpenApiDocument(options: BuildOpenApiOptions = {}): Record<
               'application/json': {
                 schema: { $ref: '#/components/schemas/ErrorEnvelope' },
               },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/firm/login`]: {
+      post: {
+        operationId: 'firmLogin',
+        summary: 'Authenticate a firm user and issue access JWT + HttpOnly refresh cookie',
+        tags: ['Auth'],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(firmLoginSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Authenticated firm session',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '401': {
+            description: 'Invalid credentials or inactive account',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Firm workspace suspended or unavailable',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '429': {
+            description: 'Locked out or rate limited',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/platform/login`]: {
+      post: {
+        operationId: 'platformAdminLogin',
+        summary: 'Authenticate a Super Admin platform account (firmId: null)',
+        tags: ['Auth'],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(platformAdminLoginSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Authenticated platform session',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '401': {
+            description: 'Invalid credentials or inactive account',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '429': {
+            description: 'Locked out or rate limited',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/firm/refresh`]: {
+      post: {
+        operationId: 'firmRefresh',
+        summary: 'Rotate firm refresh cookie and issue a fresh access JWT (CSRF required)',
+        tags: ['Auth'],
+        responses: {
+          '200': {
+            description: 'Rotated firm session',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '401': {
+            description: 'Missing, expired, revoked, or reused refresh token',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'CSRF failure or suspended firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/platform/refresh`]: {
+      post: {
+        operationId: 'platformRefresh',
+        summary: 'Rotate platform refresh cookie and issue a fresh access JWT (CSRF required)',
+        tags: ['Auth'],
+        responses: {
+          '200': {
+            description: 'Rotated platform session',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '401': {
+            description: 'Missing, expired, revoked, or reused refresh token',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'CSRF failure',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/firm/logout`]: {
+      post: {
+        operationId: 'firmLogout',
+        summary: 'Revoke current firm session and clear auth/CSRF cookies',
+        tags: ['Auth'],
+        responses: {
+          '200': {
+            description: 'Logged out',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'CSRF failure',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/platform/logout`]: {
+      post: {
+        operationId: 'platformLogout',
+        summary: 'Revoke current platform session and clear auth/CSRF cookies',
+        tags: ['Auth'],
+        responses: {
+          '200': {
+            description: 'Logged out',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'CSRF failure',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/me`]: {
+      get: {
+        operationId: 'getCurrentAuthActor',
+        summary: 'Return sanitized live identity for the current Bearer access token',
+        tags: ['Auth'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Authenticated actor profile',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '401': {
+            description: 'Unauthorized, revoked, expired, or stale authzVersion',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Firm workspace suspended',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/password-reset/request`]: {
+      post: {
+        operationId: 'requestPasswordReset',
+        summary: 'Request a single-use password reset token (generic zero-enumeration response)',
+        tags: ['Auth'],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(requestPasswordResetSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Request accepted',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/password-reset/confirm`]: {
+      post: {
+        operationId: 'confirmPasswordReset',
+        summary: 'Consume reset token, update password, bump authzVersion, and revoke sessions',
+        tags: ['Auth'],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(confirmPasswordResetSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Password reset completed',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '401': {
+            description: 'Invalid or expired reset token',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/invite/accept`]: {
+      post: {
+        operationId: 'acceptInvite',
+        summary: 'Consume invite token, set password, and activate invited account',
+        tags: ['Auth'],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(acceptInviteSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Account activated',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '401': {
+            description: 'Invalid or expired invite token',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/auth/change-password`]: {
+      post: {
+        operationId: 'changePassword',
+        summary:
+          'Change current password, bump authzVersion, revoke all sessions, and clear cookies',
+        tags: ['Auth'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(changePasswordSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Password changed',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Validation error or password reuse',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '401': {
+            description: 'Unauthorized or incorrect current password',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'CSRF failure',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
             },
           },
         },
@@ -204,10 +550,18 @@ export function buildOpenApiDocument(options: BuildOpenApiOptions = {}): Record<
     },
     paths,
     components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
       schemas: {
         ValidationIssue: toOpenApiSchema(validationIssueSchema),
         PaginationMeta: toOpenApiSchema(paginationMetaSchema),
         HealthLiveResponse: toOpenApiSchema(healthLiveResponseSchema),
+        HealthReadyResponse: toOpenApiSchema(healthReadyResponseSchema),
         SuccessEnvelope: toOpenApiSchema(successEnvelopeSchema),
         ErrorEnvelope: toOpenApiSchema(errorEnvelopeSchema),
       },

@@ -107,4 +107,41 @@ describe('health API & middleware integration', () => {
       requestId: response.headers['x-request-id'],
     });
   });
+
+  it('serves GET /api/v1/health/ready with 200 when ready, 503 when unready, and bypasses rate limits', async () => {
+    const readyApp = createApp({
+      checkReadiness: async () => ({ ok: true }),
+      rateLimit: { windowMs: 60_000, limit: 1 },
+    });
+
+    for (let i = 0; i < 3; i += 1) {
+      const okRes = await request(readyApp).get('/api/v1/health/ready');
+      expect(okRes.status).toBe(200);
+      expect(okRes.body).toMatchObject({
+        success: true,
+        data: {
+          status: 'ready',
+          service: 'law-firm-erp-api',
+          checks: { database: 'up' },
+        },
+        requestId: okRes.headers['x-request-id'],
+      });
+    }
+
+    const unreadyApp = createApp({
+      checkReadiness: async () => ({ ok: false }),
+    });
+    const failRes = await request(unreadyApp).get('/api/v1/health/ready');
+    expect(failRes.status).toBe(503);
+    expect(failRes.body).toEqual({
+      success: false,
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'Service dependencies are not ready',
+        retryable: true,
+      },
+      requestId: failRes.headers['x-request-id'],
+    });
+    expect(JSON.stringify(failRes.body)).not.toMatch(/mongodb/i);
+  });
 });

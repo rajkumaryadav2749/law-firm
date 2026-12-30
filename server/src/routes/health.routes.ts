@@ -1,9 +1,24 @@
 import { Router } from 'express';
 
-import { getLiveness } from '@/controllers/health.controller.js';
+import {
+  createReadinessHandler,
+  getLiveness,
+  type ReadinessChecker,
+} from '@/controllers/health.controller.js';
 
-const router = Router();
+export interface CreateHealthRouterOptions {
+  checkReadiness?: ReadinessChecker;
+}
 
-router.get('/health/live', getLiveness);
+export function createHealthRouter(options: CreateHealthRouterOptions = {}): Router {
+  const router = Router();
 
-export default router;
+  router.get('/health/live', getLiveness);
+  router.get('/health/ready', createReadinessHandler(options.checkReadiness));
+
+  return router;
+}
+
+const defaultHealthRouter = createHealthRouter();
+
+export default defaultHealthRouter;
