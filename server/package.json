@@ -1,0 +1,46 @@
+{
+  "name": "law-firm-erp-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc && tsc-alias",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:coverage": "vitest run --coverage",
+    "db:verify-rs": "tsx src/seeds/verify-replica-set.ts",
+    "seed:dev": "tsx src/seeds/seed.ts",
+    "seed:dry-run": "tsx src/seeds/seed.ts --dry-run",
+    "seed:reset": "tsx src/seeds/seed.ts --reset"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0",
+    "mongoose": "^9.14.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "globals": "^17.15.1",
+    "supertest": "^7.3.2",
+    "tsc-alias": "^1.9.13",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}

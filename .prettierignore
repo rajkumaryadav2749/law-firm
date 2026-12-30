@@ -1,0 +1,17 @@
+node_modules/
+dist/
+client/dist/
+server/dist/
+coverage/
+playwright-report/
+client/playwright-report/
+test-results/
+client/test-results/
+server/storage/
+server/.private-storage/
+package-lock.json
+client/package-lock.json
+server/package-lock.json
+docs/*.pdf
+docs/*.md
+.husky/

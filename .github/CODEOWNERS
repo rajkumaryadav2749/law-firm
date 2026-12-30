@@ -1,0 +1,37 @@
+# ==============================================================================
+# CODEOWNERS — Multi-Firm Law Firm Management System & Legal Accounting ERP
+#
+# SETUP NOTE:
+# Replace placeholder handles (@dev-lead, @tech-lead, @security-lead,
+# @frontend-lead, @backend-lead) with real GitHub usernames or @org/team
+# handles once the remote GitHub repository / organization is connected.
+#
+# ORDERING NOTE (GitHub CODEOWNERS uses LAST-MATCH-WINS precedence):
+# General fallback rules are listed first; specific high-risk paths are listed
+# last so @security-lead and @tech-lead reviews are never shadowed by /server/
+# or /client/.
+# ==============================================================================
+
+# Default fallback owner for anything not matched below
+*                               @dev-lead
+
+# App-wide defaults (overridden by more specific subpaths below)
+/client/                        @frontend-lead
+/server/                        @backend-lead
+
+# Governance, architecture, and mandatory rulebook
+/AGENTS.md                      @tech-lead @security-lead
+/docs/                          @tech-lead @dev-lead
+/.github/                       @tech-lead @dev-lead
+
+# Security-sensitive frontend styling and route guards
+/client/src/styles/             @frontend-lead
+/client/src/routes/             @frontend-lead @security-lead
+
+# Critical backend domain, data, money, tenant-isolation, and test paths
+/server/src/models/             @tech-lead @backend-lead
+/server/src/services/           @tech-lead @backend-lead
+/server/src/utils/              @tech-lead @backend-lead
+/server/src/middlewares/        @security-lead @tech-lead
+/server/src/repositories/       @security-lead @backend-lead
+/server/tests/                  @dev-lead @security-lead

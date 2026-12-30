@@ -1,0 +1,71 @@
+{
+  "name": "multi-firm-law-firm-erp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-Firm Law Firm Management System & Legal Accounting ERP (Clean MVC MERN)",
+  "engines": {
+    "node": ">=26.0.0",
+    "npm": ">=11.0.0"
+  },
+  "scripts": {
+    "install:client": "npm --prefix client install",
+    "install:server": "npm --prefix server install",
+    "install:all": "npm run install:server && npm run install:client",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:server": "npm --prefix server run build",
+    "build:client": "npm --prefix client run build",
+    "build": "npm run build:server && npm run build:client",
+    "typecheck:server": "npm --prefix server run typecheck",
+    "typecheck:client": "npm --prefix client run typecheck",
+    "typecheck": "npm run typecheck:server && npm run typecheck:client",
+    "lint:server": "npm --prefix server run lint",
+    "lint:client": "npm --prefix client run lint",
+    "lint": "npm run lint:server && npm run lint:client",
+    "lint:fix:server": "npm --prefix server run lint:fix",
+    "lint:fix:client": "npm --prefix client run lint:fix",
+    "lint:fix": "npm run lint:fix:server && npm run lint:fix:client",
+    "format": "prettier --write \"client/src/**/*.{ts,tsx,css}\" \"client/tests/**/*.{ts,tsx}\" \"server/src/**/*.ts\" \"server/tests/**/*.ts\" \"*.{json,yml}\" \"client/*.{json,html,ts}\" \"server/*.{json,ts}\"",
+    "format:check": "prettier --check \"client/src/**/*.{ts,tsx,css}\" \"client/tests/**/*.{ts,tsx}\" \"server/src/**/*.ts\" \"server/tests/**/*.ts\" \"*.{json,yml}\" \"client/*.{json,html,ts}\" \"server/*.{json,ts}\"",
+    "audit:root": "npm audit --audit-level=high",
+    "audit:server": "npm --prefix server audit --audit-level=high",
+    "audit:client": "npm --prefix client audit --audit-level=high",
+    "audit": "npm run audit:root && npm run audit:server && npm run audit:client",
+    "prepare": "husky",
+    "test:server": "npm --prefix server run test",
+    "test:client": "npm --prefix client run test",
+    "test": "npm run test:server && npm run test:client",
+    "test:coverage:server": "npm --prefix server run test:coverage",
+    "test:coverage:client": "npm --prefix client run test:coverage",
+    "test:coverage": "npm run test:coverage:server && npm run test:coverage:client",
+    "test:e2e": "npm --prefix client run test:e2e",
+    "services:up": "docker compose --profile parity up -d",
+    "services:up:local-mongo": "docker compose --profile parity --profile local-mongo up -d",
+    "services:down": "docker compose --profile parity --profile local-mongo down",
+    "db:verify-rs": "npm --prefix server run db:verify-rs",
+    "seed:dev": "npm --prefix server run seed:dev",
+    "seed:dry-run": "npm --prefix server run seed:dry-run",
+    "seed:reset": "npm --prefix server run seed:reset"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3"
+  },
+  "lint-staged": {
+    "server/**/*.{ts,js}": [
+      "prettier --write",
+      "node server/node_modules/eslint/bin/eslint.js --config server/eslint.config.js --fix --max-warnings=0"
+    ],
+    "client/**/*.{ts,tsx,js}": [
+      "prettier --write",
+      "node client/node_modules/eslint/bin/eslint.js --config client/eslint.config.js --fix --max-warnings=0"
+    ],
+    "*.{json,yml,yaml}": [
+      "prettier --write"
+    ],
+    "{client,server}/*.{json,css,html}": [
+      "prettier --write"
+    ]
+  }
+}

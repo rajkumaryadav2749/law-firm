@@ -1,0 +1,22 @@
+/* Source of Truth: docs/System_UI_Color_Palette.pdf (v1.0) */
+:root {
+  --color-primary: #172536;
+  --color-secondary: #24364a;
+  --color-background: #f5f3ee;
+  --color-surface: #ffffff;
+  --color-accent: #b5975a;
+  --color-muted: #8995a2;
+  --color-text-muted-readable: #65717f;
+  --color-border: #e4e7e9;
+}
+
+@theme inline {
+  --color-brand-primary: var(--color-primary);
+  --color-brand-secondary: var(--color-secondary);
+  --color-canvas: var(--color-background);
+  --color-surface: var(--color-surface);
+  --color-accent: var(--color-accent);
+  --color-muted: var(--color-muted);
+  --color-muted-readable: var(--color-text-muted-readable);
+  --color-border: var(--color-border);
+}

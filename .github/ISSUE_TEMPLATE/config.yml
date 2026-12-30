@@ -1,0 +1,16 @@
+blank_issues_enabled: false
+# ==============================================================================
+# Contributors must start from one of the structured templates above.
+# Before opening any issue or PR, read:
+#   - AGENTS.md (mandatory engineering & Pre-P012 guardrail rulebook)
+#   - docs/phase-tracker.md (100-phase governance tracker & phase Notes)
+#
+# Uncomment and replace <org>/<repo> once the remote GitHub repository exists:
+# contact_links:
+#   - name: Mandatory Agent & Engineering Rulebook (AGENTS.md)
+#     url: https://github.com/<org>/<repo>/blob/main/AGENTS.md
+#     about: Review Pre-P012 schema, tenant isolation, Decimal128, and OOS rules first.
+#   - name: Master 100-Phase Tracker (docs/phase-tracker.md)
+#     url: https://github.com/<org>/<repo>/blob/main/docs/phase-tracker.md
+#     about: Check active phase status, dependencies, and guardrail notes before scoping work.
+# ==============================================================================
