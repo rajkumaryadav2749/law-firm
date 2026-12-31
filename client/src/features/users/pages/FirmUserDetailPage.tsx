@@ -21,6 +21,7 @@ import {
   type UserLifecycleAction,
   UserLifecycleDialog,
 } from '@/features/users/components/UserLifecycleDialog';
+import { UserPermissionsSection } from '@/features/users/components/UserPermissionsSection';
 import { UserRoleBadge } from '@/features/users/components/UserRoleBadge';
 import { UserStatusBadge } from '@/features/users/components/UserStatusBadge';
 import { type FirmUserDto, getFirmUser, updateFirmUser } from '@/features/users/usersApi';
@@ -594,6 +595,14 @@ export function FirmUserDetailPage() {
           )}
         </div>
       </section>
+
+      <UserPermissionsSection
+        userId={userRecord.id}
+        userType={userRecord.userType}
+        onAuthzVersionChanged={(nextVersion) => {
+          setUserRecord((prev) => (prev ? { ...prev, authzVersion: nextVersion } : prev));
+        }}
+      />
 
       <UserLifecycleDialog
         open={lifecycleAction !== null}

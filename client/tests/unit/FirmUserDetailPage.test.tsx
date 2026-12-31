@@ -8,6 +8,16 @@ import { ApiClientError } from '@/lib/apiClient';
 import { AppRoutes } from '@/routes/AppRoutes';
 import { type FirmAuthActor, useAuthStore } from '@/store/authStore';
 
+vi.mock('@/features/roles/roleTemplatesApi', () => ({
+  listRoleTemplates: vi.fn().mockResolvedValue({
+    items: [],
+    meta: { page: 1, limit: 100, total: 0, totalPages: 0 },
+    requestId: 'req-mock-tpl',
+  }),
+  getUserPermissions: vi.fn().mockRejectedValue(new Error('not needed in detail smoke')),
+  updateUserPermissions: vi.fn(),
+}));
+
 vi.mock('@/features/users/usersApi', () => ({
   listFirmUsers: vi.fn(),
   getFirmUser: vi.fn(),

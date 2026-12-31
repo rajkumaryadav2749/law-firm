@@ -366,6 +366,14 @@ export const PANEL_DEFINITIONS: Record<PanelId, PanelConfig> = {
         description: 'Firm users, staff accounts, lifecycle controls, and project access scope.',
       },
       {
+        key: 'role-templates',
+        label: 'Role Templates',
+        route: '/firm/roles',
+        icon: 'settings',
+        description:
+          'Configure 16×6 permission matrices, starter defaults, and sensitive field visibility.',
+      },
+      {
         key: 'profile',
         label: 'My Profile',
         route: '/firm/profile',

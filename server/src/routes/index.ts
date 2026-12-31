@@ -14,6 +14,10 @@ import {
   type OwnFirmProfileRouterDeps,
   type PlatformFirmRouterDeps,
 } from '@/routes/platformFirm.routes.js';
+import {
+  createRoleTemplateRouter,
+  type RoleTemplateRouterDeps,
+} from '@/routes/roleTemplate.routes.js';
 import { createUserRouter, type UserRouterDeps } from '@/routes/user.routes.js';
 
 export interface CreateApiRouterOptions {
@@ -25,6 +29,7 @@ export interface CreateApiRouterOptions {
   platformFirms?: PlatformFirmRouterDeps;
   firmProfile?: OwnFirmProfileRouterDeps;
   users?: UserRouterDeps;
+  roleTemplates?: RoleTemplateRouterDeps;
 }
 
 /**
@@ -55,6 +60,10 @@ export function createApiRouter(options: CreateApiRouterOptions = {}): Router {
 
   if (options.users) {
     apiRouter.use('/users', createUserRouter(options.users));
+  }
+
+  if (options.roleTemplates) {
+    apiRouter.use('/role-templates', createRoleTemplateRouter(options.roleTemplates));
   }
 
   if (options.enableOpenApiDocs === true) {

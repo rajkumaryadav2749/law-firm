@@ -11,6 +11,8 @@ import { SessionExpiredPage } from '@/features/auth/pages/SessionExpiredPage';
 import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage';
 import { PlatformFirmDetailPage } from '@/features/platform-firms/pages/PlatformFirmDetailPage';
 import { PlatformFirmsPage } from '@/features/platform-firms/pages/PlatformFirmsPage';
+import { RoleTemplateDetailPage } from '@/features/roles/pages/RoleTemplateDetailPage';
+import { RoleTemplatesPage } from '@/features/roles/pages/RoleTemplatesPage';
 import { FirmSelfProfilePage } from '@/features/users/pages/FirmSelfProfilePage';
 import { FirmUserDetailPage } from '@/features/users/pages/FirmUserDetailPage';
 import { FirmUsersPage } from '@/features/users/pages/FirmUsersPage';
@@ -68,6 +70,28 @@ export function AppRoutes() {
           <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
             <ShellLayout mode="authenticated" activeNavKeyOverride="users">
               <FirmUserDetailPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/firm/roles"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="role-templates">
+              <RoleTemplatesPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/firm/roles/:templateId"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="role-templates">
+              <RoleTemplateDetailPage />
             </ShellLayout>
           </ProtectedRoute>
         }

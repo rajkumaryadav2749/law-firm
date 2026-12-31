@@ -21,6 +21,13 @@ import {
   updatePlatformFirmSchema,
 } from '@/validations/platformFirm.validation.js';
 import {
+  assignUserRolePermissionsSchema,
+  createRoleTemplateSchema,
+  roleTemplateOptionalReasonSchema,
+  roleTemplateRequiredReasonSchema,
+  updateRoleTemplateSchema,
+} from '@/validations/roleTemplate.validation.js';
+import {
   createFirmUserSchema,
   provisionFirmAdminSchema,
   updateFirmUserProfileSchema,
@@ -1024,6 +1031,192 @@ export function buildOpenApiDocument(options: BuildOpenApiOptions = {}): Record<
         responses: {
           '200': {
             description: 'Password reset triggered',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/me/permissions`]: {
+      get: {
+        operationId: 'getSelfEffectivePermissions',
+        summary:
+          'Get authenticated firm user resolved effective 16x6 permissions, fieldVisibility, and effectiveFieldVisibility',
+        tags: ['Users', 'Role Templates'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description:
+              'Resolved effective permissions including fieldVisibility and effectiveFieldVisibility (RBAC-007)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/{id}/permissions`]: {
+      get: {
+        operationId: 'getUserEffectivePermissions',
+        summary:
+          'Inspect a firm user single role template, overrides, fieldVisibility, effectiveFieldVisibility, and effective matrix',
+        tags: ['Users', 'Role Templates'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description:
+              'Resolved effective permissions including fieldVisibility and effectiveFieldVisibility (RBAC-007)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      patch: {
+        operationId: 'updateUserRoleAndOverrides',
+        summary:
+          'Assign single roleTemplateId (RBAC-001), sparse overrides (RBAC-002), and/or sensitive fieldVisibility flags (RBAC-007)',
+        tags: ['Users', 'Role Templates'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(assignUserRolePermissionsSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description:
+              'Updated resolved permissions, fieldVisibility, and effectiveFieldVisibility (authzVersion bumped)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/role-templates`]: {
+      get: {
+        operationId: 'listRoleTemplates',
+        summary: 'List firm role templates (firmAdmin only)',
+        tags: ['Role Templates'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Paginated role templates',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      post: {
+        operationId: 'createRoleTemplate',
+        summary: 'Create a custom 16x6 role template rejecting N/A: true (RBAC-006)',
+        tags: ['Role Templates'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(createRoleTemplateSchema) } },
+        },
+        responses: {
+          '201': {
+            description: 'Created role template',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/role-templates/seed-defaults`]: {
+      post: {
+        operationId: 'seedDefaultRoleTemplates',
+        summary: 'Idempotently seed the 5 D-05 starter role templates for the active firm',
+        tags: ['Role Templates'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Seeded and skipped template names',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/role-templates/{id}`]: {
+      get: {
+        operationId: 'getRoleTemplateById',
+        summary: 'Get firm role template detail by ID (neutral 404 cross-firm)',
+        tags: ['Role Templates'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Role template detail',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      patch: {
+        operationId: 'updateRoleTemplate',
+        summary: 'Update role template metadata or 16x6 matrix (bumps assigned authzVersion)',
+        tags: ['Role Templates'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(updateRoleTemplateSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Updated role template and affectedUsersCount',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/role-templates/{id}/activate`]: {
+      post: {
+        operationId: 'activateRoleTemplate',
+        summary: 'Reactivate an inactive role template',
+        tags: ['Role Templates'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: false,
+          content: {
+            'application/json': { schema: toOpenApiSchema(roleTemplateOptionalReasonSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Activated role template',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/role-templates/{id}/deactivate`]: {
+      post: {
+        operationId: 'deactivateRoleTemplate',
+        summary: 'Deactivate an unassigned role template (409 if assigned to users)',
+        tags: ['Role Templates'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(roleTemplateRequiredReasonSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Deactivated role template',
             content: {
               'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
             },

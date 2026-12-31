@@ -1,12 +1,15 @@
 import { type RequestHandler, Router } from 'express';
 
+import { createRoleTemplateController } from '@/controllers/roleTemplate.controller.js';
 import { createUserController } from '@/controllers/user.controller.js';
 import { type LivePrincipalVerifier, requireFirmAuth } from '@/middlewares/authenticate.js';
 import { requireFirmTenantContext } from '@/middlewares/tenantContext.js';
 import { validateRequest } from '@/middlewares/validateRequest.js';
+import type { RoleTemplateService } from '@/services/roleTemplate.service.js';
 import type { UserService } from '@/services/user.service.js';
 import { AppError } from '@/utils/appError.js';
 import type { JwtConfig } from '@/utils/jwt.js';
+import { assignUserRolePermissionsSchema } from '@/validations/roleTemplate.validation.js';
 import {
   createFirmUserSchema,
   listUsersQuerySchema,
@@ -19,6 +22,7 @@ import {
 
 export interface UserRouterDeps {
   userService: UserService;
+  roleTemplateService?: RoleTemplateService;
   jwtConfig: JwtConfig;
   verifyLivePrincipal?: LivePrincipalVerifier;
 }
@@ -57,6 +61,14 @@ export function createUserRouter(deps: UserRouterDeps): Router {
     validateRequest({ body: updateSelfProfileSchema }),
     controller.updateMe,
   );
+
+  const roleTemplateController = deps.roleTemplateService
+    ? createRoleTemplateController({ roleTemplateService: deps.roleTemplateService })
+    : null;
+
+  if (roleTemplateController) {
+    router.get('/me/permissions', ...baseGuards, roleTemplateController.getSelfPermissions);
+  }
 
   router.get(
     '/',
@@ -121,6 +133,23 @@ export function createUserRouter(deps: UserRouterDeps): Router {
     validateRequest({ params: userIdParamsSchema, body: userRequiredReasonSchema }),
     controller.resetPassword,
   );
+
+  if (roleTemplateController) {
+    router.get(
+      '/:id/permissions',
+      ...baseGuards,
+      requireFirmAdminRole,
+      validateRequest({ params: userIdParamsSchema }),
+      roleTemplateController.getUserPermissions,
+    );
+    router.patch(
+      '/:id/permissions',
+      ...baseGuards,
+      requireFirmAdminRole,
+      validateRequest({ params: userIdParamsSchema, body: assignUserRolePermissionsSchema }),
+      roleTemplateController.updateUserPermissions,
+    );
+  }
 
   return router;
 }

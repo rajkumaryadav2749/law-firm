@@ -74,6 +74,7 @@ const IMPLEMENTED_PLATFORM_NAV_KEYS = new Set(['dashboard', 'firms']);
 const LIVE_FIRM_NAV_ROUTES: Record<string, string> = {
   dashboard: '/firm',
   users: '/firm/users',
+  'role-templates': '/firm/roles',
   profile: '/firm/profile',
 };
 
@@ -581,9 +582,14 @@ export function ShellLayout({
                         <>
                           {authActor?.actorType === 'firmUser' &&
                           authActor.userType === 'firmAdmin' ? (
-                            <Button asChild variant="accent" size="sm">
-                              <Link to="/firm/users">Open Users &amp; Staff</Link>
-                            </Button>
+                            <>
+                              <Button asChild variant="accent" size="sm">
+                                <Link to="/firm/users">Open Users &amp; Staff</Link>
+                              </Button>
+                              <Button asChild variant="secondary" size="sm">
+                                <Link to="/firm/roles">Role Templates</Link>
+                              </Button>
+                            </>
                           ) : null}
                           <Button asChild variant="secondary" size="sm">
                             <Link to="/firm/profile">My Profile</Link>
