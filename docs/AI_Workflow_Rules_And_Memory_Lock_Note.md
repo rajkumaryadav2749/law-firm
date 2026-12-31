@@ -7,11 +7,17 @@ Purpose: Single continuity & anti-hallucination reference note for Gemini (promp
 
 ## 1. Mandatory Working Loop (Prompting & Verification)
 
-1. **Read Sources First (No Memory-Only Prompting):**
-   - Before starting any phase or issuing a prompt, read the relevant sections from `AGENTS.md`, `docs/01`–`06`, `docs/phase-tracker.md`, and the 4 untouched original v1.0 PDFs (SRS, ERD, Roadmap, System_UI_Color_Palette).
+1. **Rule No. 1 — Mandatory Milestone-Closing Sync & New-Chat Handshake Protocol:**
+   - **Trigger Gates:** After completing **each** milestone closing phase — `M2/P020`, `M3/P029`, `M4/P038`, `M5/P053`, `M6/P063`, `M7/P069`, `M8/P082`, `M9/P089`, `M10/P100` (before starting the next milestone).
+   - **Deliverable A (Docs-Only Sync Prompt):** Issue and execute a standalone Antigravity docs-only sync prompt that regenerates/updates strictly the 3 living continuity files from real disk state: `docs/CODEBASE_MAP.md`, `docs/AI_Workflow_Rules_And_Memory_Lock_Note.md`, and an audit of `docs/phase-tracker.md` (zero code edits, zero installs, zero commits, untouched source PDFs/`AGENTS.md`/`docs/01`–`06`).
+   - **Deliverable B (Ready-to-Paste 5-Line Handshake):** End the sync with a compact 5-line handshake block pre-filled with latest Git commit SHA, active milestone/phase checkpoint, exact built files on disk, pending env/DB status, and next sub-phase to paste when opening a clean new chat.
+   - **NotebookLM Source Hygiene Rule:** Static baseline sources (`AGENTS.md`, `docs/01`–`06`, and the 4 original v1.0 PDFs) are uploaded **once**. At each milestone sync gate, replace **only** the 3 living files (`docs/CODEBASE_MAP.md`, `docs/AI_Workflow_Rules_And_Memory_Lock_Note.md`, `docs/phase-tracker.md`) using **Remove-old → Upload-new** so stale checkpoints never contaminate retrieval.
+
+2. **Read Sources First (No Memory-Only Prompting):**
+   - Before starting any phase or issuing a prompt, read the relevant sections from `AGENTS.md`, `docs/01`–`06`, `docs/CODEBASE_MAP.md`, `docs/phase-tracker.md`, and the 4 untouched original v1.0 PDFs (SRS, ERD, Roadmap, System_UI_Color_Palette).
    - Never assume file paths, field names, enum values, or prior code exist — inspect current repo files before editing.
 
-2. **Phase Triage Analysis Before Each Phase:**
+3. **Phase Triage Analysis Before Each Phase:**
    - Check importance/risk, exact sub-phase count, dependencies, and `docs/phase-tracker.md` Notes guardrail tags.
    - Prompt split policy:
      - **Critical (4 prompts — 1 sub-phase per prompt):** Security, auth/sessions, multi-tenancy, restricted privacy, W.E.F. fee versioning/snapshots, GST/RCM/roundOff, invoice locks, receipts/TDS/allocations/reversals, counsel payouts, journals, `financial_periods`, Dual P&L, migration (`P013`–`P018`, `P025`, `P027`–`P028`, `P032`–`P033`, `P054`–`P062`, `P064`–`P068`, `P070`–`P082`, `P090`, `P094`–`P095`).
@@ -19,18 +25,18 @@ Purpose: Single continuity & anti-hallucination reference note for Gemini (promp
      - **Standard CRUD / Feature (2 prompts):** Backend + tests, then Frontend UI + wiring + regression.
      - **Light Docs / Review (1 prompt):** Small checklists or tightly coupled reviews.
 
-3. **Prompt Formatting Rules:**
+4. **Prompt Formatting Rules:**
    - Single copyable Markdown code block with zero nested triple backticks inside.
    - Always include exact Phase/Sub-phase ID, pre-read list, In-Scope vs Out-of-Scope boundaries, exact file paths, technical/security rules, automated tests (never defer), verification commands, honest-evidence reporting, and `docs/phase-tracker.md` update rules.
 
-4. **Verification Loop & 3-Layer Memory Lock (No Blind Trust in Any AI):**
+5. **Verification Loop & 3-Layer Memory Lock (No Blind Trust in Any AI):**
    - Never accept external AI (e.g., ChatGPT) PDF gap claims blindly — run a read-only verbatim quote extraction directly from the original PDF before changing any spec or schema.
    - Rules are enforced through 3 layers instead of chat memory:
      1. Repo root `AGENTS.md` (auto-read rulebook, <= 120 lines)
      2. `docs/phase-tracker.md` Notes column (per-phase exact guardrail tags)
      3. Automated unit, schema/index, RBAC, 2-firm tenant isolation, financial calculation, and E2E tests in CI.
 
-5. **Decision Holds:**
+6. **Decision Holds:**
    - Do not invent or silently override items under Decision Hold (`H-01`–`H-14`, `D-01`–`D-09`).
 
 ---
@@ -98,9 +104,21 @@ Verified via read-only verbatim extraction on ERD PDF sections 5.2, 5.6, 5.8, 5.
 5. ESLint 9 flat-config under root `lint-staged`: keep `**/` glob prefixes in `server/eslint.config.js` and `client/eslint.config.js`.
 6. Docker stays optional (`Option 1`); standard local dev runs on MongoDB Atlas + `STORAGE_PROVIDER=local` + `QUEUE_PROVIDER=inprocess`.
 7. Once live MongoDB Atlas URI is added to `server/.env`, run `db:verify-rs`, `seed:dev` (twice), and `seed:reset`.
+8. Exact env key name in `server/src/config/env.ts` is `COOKIE_SAMESITE` (no underscore between `SAME` and `SITE`).
+9. `bcryptjs@^3.0.3` bundles its own ESM TypeScript types; `@hookform/resolvers@^7.1.0` supports `zod@^4.6.7` natively.
+10. `loginSession.model.ts` lives in canonical `server/src/models/documents-audit/` (not `models/audit/`).
 
 ---
 
-## 6. Milestone Checkpoint Maintenance Rule
+## 6. Current Progress Checkpoint (as of `P014` / `014.1`)
 
-Update this file (and the synced NotebookLM source note) only at major milestone boundaries (e.g., after `M1` / `P010`, `M2` / `P020`, etc.) so progress stays fresh without noisy per-subphase churn.
+- **Committed History on `main`:**
+  - `b1cfc9d` — `P001`–`P009` (`M0` complete, clean MVC scaffold, env, quality & test harness)
+  - `e17451f` — `P010`–`P011` (`M1` / `DEMO 1` complete, CI/preview, API foundation)
+  - `2f2338a` — `P012`–`P013` (DB foundation w/ 46-collection registry & 14 `$jsonSchema` validators, full 4-panel backend + client auth lifecycle)
+- **Active Uncommitted Work:** `P014` / `014.1` (`In Review`) — `server/src/utils/tenantContext.ts`, `server/src/middlewares/tenantContext.ts`, `server/src/types/express.d.ts`, `server/tests/unit/tenantContext.test.ts`, `server/tests/integration/tenantContext.api.test.ts`.
+- **Remaining in `P014`:** `014.2`–`014.4` (`Not Started`).
+- **Observed Test File Surface:** `server/tests/` (`32` unit, `4` integration, `1` db, `3` helpers) · `client/tests/` (`4` unit, `1` e2e).
+- **Live DB Status:** `server/.env` = `False`, `client/.env` = `False` (live MongoDB Atlas URI pending; `test:db`, `db:verify-rs`, `seed:dev`, `seed:reset` await configuration).
+- **Next Milestone Sync Gate:** **`M2 / P020`** (`DEMO 2`).
+- **Maintenance Rule:** Update this file, `docs/CODEBASE_MAP.md`, and `docs/phase-tracker.md` (plus replace those 3 living files in NotebookLM via Remove-old → Upload-new) at each major milestone boundary per **Rule No. 1**, avoiding noisy per-subphase churn.
