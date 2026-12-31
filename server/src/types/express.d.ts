@@ -3,6 +3,7 @@ import type { PermissionMatrix } from '@/constants/permissions.js';
 import type { ApprovedPlatformAdminAction } from '@/middlewares/platformActionGuard.js';
 import type { PlatformAdminPermissions } from '@/models/platform/platformAdmin.model.js';
 import type { PermissionGrantSource } from '@/services/permissionEvaluation.service.js';
+import type { AssignedProjectScope } from '@/utils/projectScope.js';
 import type { FieldVisibilityFlags } from '@/utils/sensitiveFieldRedaction.js';
 import type { PlatformContext, TenantContext } from '@/utils/tenantContext.js';
 
@@ -58,6 +59,7 @@ declare global {
       platformPermissions?: Readonly<PlatformAdminPermissions>;
       platformAction?: ApprovedPlatformAdminAction;
       authz?: Readonly<RequestAuthzContext>;
+      projectScope?: Readonly<AssignedProjectScope>;
     }
   }
 }

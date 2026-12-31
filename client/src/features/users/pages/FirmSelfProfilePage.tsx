@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { AlertCircle, Briefcase, CheckCircle2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -196,17 +197,27 @@ export function FirmSelfProfilePage() {
                 <dt className="text-xs font-medium tracking-wide text-muted-readable uppercase">
                   Project Access
                 </dt>
-                <dd className="mt-1">
+                <dd className="mt-1 space-y-1.5">
                   {profile.userType === 'firmAdmin' ? (
                     <Badge variant="navy">
                       <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>All Firm Projects</span>
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="tabular-nums">
-                      <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{profile.assignedProjectIdsCache.length} assigned</span>
-                    </Badge>
+                    <>
+                      <Badge variant="outline" className="tabular-nums">
+                        <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{profile.assignedProjectIdsCache.length} assigned</span>
+                      </Badge>
+                      <div>
+                        <Link
+                          to="/firm/assigned-projects"
+                          className="text-xs font-medium text-brand-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                        >
+                          View My Assigned Projects
+                        </Link>
+                      </div>
+                    </>
                   )}
                 </dd>
               </div>

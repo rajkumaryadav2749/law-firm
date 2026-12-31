@@ -21,6 +21,11 @@ import {
   updatePlatformFirmSchema,
 } from '@/validations/platformFirm.validation.js';
 import {
+  createProjectAssignmentSchema,
+  unassignProjectAssignmentSchema,
+  updateProjectAssignmentSchema,
+} from '@/validations/projectAssignment.validation.js';
+import {
   assignUserRolePermissionsSchema,
   createRoleTemplateSchema,
   roleTemplateOptionalReasonSchema,
@@ -1219,6 +1224,169 @@ export function buildOpenApiDocument(options: BuildOpenApiOptions = {}): Record<
             description: 'Deactivated role template',
             content: {
               'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/project-assignments/me`]: {
+      get: {
+        operationId: 'listMyProjectAssignments',
+        summary:
+          'List authenticated firm user own project assignments (active by default; supports ended/all history)',
+        tags: ['Project Assignments'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Paginated own project assignments',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/project-assignments`]: {
+      get: {
+        operationId: 'listProjectAssignments',
+        summary:
+          'List firm project assignments (firmAdmin only; supports active, ended, or all history)',
+        tags: ['Project Assignments'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Paginated project assignments',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      post: {
+        operationId: 'createProjectAssignment',
+        summary:
+          'Assign a user or staff member to a project (firmAdmin only; restrict-only overrides, cache & authzVersion sync)',
+        tags: ['Project Assignments'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(createProjectAssignmentSchema) },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Created active project assignment',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Validation error, firmAdmin target, or true elevation override rejected',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '404': {
+            description: 'User or project not found in active firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '409': {
+            description: 'Duplicate active assignment or inactive user',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/project-assignments/{id}`]: {
+      get: {
+        operationId: 'getProjectAssignmentById',
+        summary: 'Get a project assignment record by ID (firmAdmin only; neutral 404 cross-firm)',
+        tags: ['Project Assignments'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Project assignment detail',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '404': {
+            description: 'Assignment not found in active firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+      patch: {
+        operationId: 'updateActiveProjectAssignment',
+        summary:
+          'Update assignmentRole or sparse restrict-only permissionsOverride on an active assignment (bumps authzVersion; null clears all restrictions)',
+        tags: ['Project Assignments'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(updateProjectAssignmentSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Updated active project assignment',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Validation error or true elevation override rejected',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '409': {
+            description: 'Cannot modify an ended historical assignment',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/project-assignments/{id}/unassign`]: {
+      post: {
+        operationId: 'unassignProjectAssignment',
+        summary:
+          'End an active project assignment with reason/date/actor while retaining historical row (no hard-delete; syncs cache & bumps authzVersion)',
+        tags: ['Project Assignments'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(unassignProjectAssignmentSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Ended project assignment (history preserved)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Validation error or unassignedAt earlier than assignedAt',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '409': {
+            description: 'Assignment has already been ended',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
             },
           },
         },

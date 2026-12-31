@@ -1,19 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
-import {
-  AlertCircle,
-  ArrowLeft,
-  Briefcase,
-  CheckCircle2,
-  Lock,
-  RefreshCw,
-  ShieldCheck,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, Lock, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,6 +13,7 @@ import {
   UserLifecycleDialog,
 } from '@/features/users/components/UserLifecycleDialog';
 import { UserPermissionsSection } from '@/features/users/components/UserPermissionsSection';
+import { UserProjectAssignmentsSection } from '@/features/users/components/UserProjectAssignmentsSection';
 import { UserRoleBadge } from '@/features/users/components/UserRoleBadge';
 import { UserStatusBadge } from '@/features/users/components/UserStatusBadge';
 import { type FirmUserDto, getFirmUser, updateFirmUser } from '@/features/users/usersApi';
@@ -534,67 +526,14 @@ export function FirmUserDetailPage() {
         </form>
       </section>
 
-      <section className="rounded-lg border border-border bg-surface p-6">
-        <div className="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-brand-primary">Project Access</h2>
-            <p className="mt-0.5 text-xs text-muted-readable">
-              Read-only project scope summary. Assignment management arrives in Project Assignments.
-            </p>
-          </div>
-          {userRecord.userType === 'firmAdmin' ? (
-            <Badge variant="navy">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>All Firm Projects</span>
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="tabular-nums">
-              {userRecord.assignedProjectIdsCache.length} assigned
-            </Badge>
-          )}
-        </div>
-
-        <div className="mt-4">
-          {userRecord.userType === 'firmAdmin' ? (
-            <div
-              data-testid="project-access-admin"
-              className="rounded-md border border-border bg-canvas/60 px-4 py-3 text-sm text-brand-primary"
-            >
-              <strong>Full Firm Workspace Access — All firm projects</strong> (not restricted by
-              per-project assignments).
-            </div>
-          ) : userRecord.assignedProjectIdsCache.length === 0 ? (
-            <div
-              data-testid="project-access-empty"
-              className="rounded-md border border-border bg-canvas/60 px-4 py-6 text-center"
-            >
-              <Briefcase className="mx-auto h-6 w-6 text-muted-readable" aria-hidden="true" />
-              <p className="mt-2 text-sm text-muted-readable">
-                No projects currently assigned. Project access is scoped strictly to assigned
-                matters once Project Assignments are configured.
-              </p>
-            </div>
-          ) : (
-            <ul
-              data-testid="project-access-list"
-              className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
-            >
-              {userRecord.assignedProjectIdsCache.map((projectId) => (
-                <li
-                  key={projectId}
-                  className="flex items-center gap-2 rounded-md border border-border bg-canvas/50 px-3 py-2 font-mono text-xs text-brand-primary"
-                >
-                  <Briefcase
-                    className="h-3.5 w-3.5 shrink-0 text-muted-readable"
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{projectId}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+      <UserProjectAssignmentsSection
+        userId={userRecord.id}
+        userType={userRecord.userType}
+        fullName={userRecord.fullName}
+        email={userRecord.email}
+        mobile={userRecord.mobile}
+        onAssignmentsChanged={() => setReloadTick((tick) => tick + 1)}
+      />
 
       <UserPermissionsSection
         userId={userRecord.id}

@@ -366,6 +366,14 @@ export const PANEL_DEFINITIONS: Record<PanelId, PanelConfig> = {
         description: 'Firm users, staff accounts, lifecycle controls, and project access scope.',
       },
       {
+        key: 'assignments',
+        label: 'Project Assignments',
+        route: '/firm/assignments',
+        icon: 'briefcase',
+        description:
+          'Assign Users and Staff to projects, apply restrict-only overrides, and inspect dated history.',
+      },
+      {
         key: 'role-templates',
         label: 'Role Templates',
         route: '/firm/roles',

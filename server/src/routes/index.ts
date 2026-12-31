@@ -15,6 +15,10 @@ import {
   type PlatformFirmRouterDeps,
 } from '@/routes/platformFirm.routes.js';
 import {
+  createProjectAssignmentRouter,
+  type ProjectAssignmentRouterDeps,
+} from '@/routes/projectAssignment.routes.js';
+import {
   createRoleTemplateRouter,
   type RoleTemplateRouterDeps,
 } from '@/routes/roleTemplate.routes.js';
@@ -30,6 +34,7 @@ export interface CreateApiRouterOptions {
   firmProfile?: OwnFirmProfileRouterDeps;
   users?: UserRouterDeps;
   roleTemplates?: RoleTemplateRouterDeps;
+  projectAssignments?: ProjectAssignmentRouterDeps;
 }
 
 /**
@@ -64,6 +69,13 @@ export function createApiRouter(options: CreateApiRouterOptions = {}): Router {
 
   if (options.roleTemplates) {
     apiRouter.use('/role-templates', createRoleTemplateRouter(options.roleTemplates));
+  }
+
+  if (options.projectAssignments) {
+    apiRouter.use(
+      '/project-assignments',
+      createProjectAssignmentRouter(options.projectAssignments),
+    );
   }
 
   if (options.enableOpenApiDocs === true) {

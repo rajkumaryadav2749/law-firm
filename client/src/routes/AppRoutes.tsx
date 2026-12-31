@@ -11,6 +11,8 @@ import { SessionExpiredPage } from '@/features/auth/pages/SessionExpiredPage';
 import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage';
 import { PlatformFirmDetailPage } from '@/features/platform-firms/pages/PlatformFirmDetailPage';
 import { PlatformFirmsPage } from '@/features/platform-firms/pages/PlatformFirmsPage';
+import { MyAssignedProjectsPage } from '@/features/project-assignments/pages/MyAssignedProjectsPage';
+import { ProjectAssignmentsPage } from '@/features/project-assignments/pages/ProjectAssignmentsPage';
 import { RoleTemplateDetailPage } from '@/features/roles/pages/RoleTemplateDetailPage';
 import { RoleTemplatesPage } from '@/features/roles/pages/RoleTemplatesPage';
 import { FirmSelfProfilePage } from '@/features/users/pages/FirmSelfProfilePage';
@@ -70,6 +72,28 @@ export function AppRoutes() {
           <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
             <ShellLayout mode="authenticated" activeNavKeyOverride="users">
               <FirmUserDetailPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/firm/assignments"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="assignments">
+              <ProjectAssignmentsPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/firm/assigned-projects"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="projects">
+              <MyAssignedProjectsPage />
             </ShellLayout>
           </ProtectedRoute>
         }

@@ -1,6 +1,11 @@
 import type { Types } from 'mongoose';
 
-import type { AccountStatus, FirmStatus, UserType } from '@/constants/enums.js';
+import type {
+  AccountStatus,
+  FirmStatus,
+  ProjectAssignmentRole,
+  UserType,
+} from '@/constants/enums.js';
 import { ERROR_CODES, type ErrorCode } from '@/constants/errorCodes.js';
 import {
   isActionApplicable,
@@ -10,6 +15,10 @@ import {
   type PermissionMatrix,
   type PermissionModuleCode,
 } from '@/constants/permissions.js';
+import {
+  ProjectAssignmentModel,
+  type ProjectRestrictOnlyOverrides,
+} from '@/models/access/projectAssignment.model.js';
 import { RoleTemplateModel } from '@/models/access/roleTemplate.model.js';
 import { type UserFieldVisibility, UserModel } from '@/models/access/user.model.js';
 import { PlatformFirmModel } from '@/models/platform/platformFirm.model.js';
@@ -39,6 +48,7 @@ export type PermissionDenyReason =
   | 'PANEL_CEILING_DENIED'
   | 'TENANT_MISMATCH'
   | 'PROJECT_NOT_ASSIGNED'
+  | 'PROJECT_ASSIGNMENT_RESTRICTED'
   | 'RECORD_LOCKED'
   | 'SELF_APPROVAL_FORBIDDEN'
   | 'PERMISSION_DENIED';
@@ -91,6 +101,12 @@ export interface PermissionRoleTemplateRecord {
   fieldVisibilityDefaults?: Partial<UserFieldVisibility>;
 }
 
+export interface ActiveProjectAssignmentAuthzRecord {
+  id: string;
+  assignmentRole: ProjectAssignmentRole;
+  permissionsOverride: ProjectRestrictOnlyOverrides | null;
+}
+
 /**
  * Injectable live-state read port for the 9-step deterministic authorization
  * engine (`docs/04` Sec. C). Never loads `passwordHash` or token hashes.
@@ -103,8 +119,18 @@ export interface PermissionEvaluationStore {
     roleTemplateId: string,
   ): Promise<PermissionRoleTemplateRecord | null>;
   /**
-   * Optional live `project_assignments` hook (plugged in during `P018`).
-   * Falls back to `user.assignedProjectIdsCache` when omitted.
+   * Authoritative live `project_assignments` hook (wired in `P018.2`).
+   * Supersedes `isProjectAssigned` and `users.assignedProjectIdsCache` when
+   * supplied, and enforces restrict-only `permissionsOverride` denials.
+   */
+  findActiveProjectAssignment?(
+    firmId: string,
+    userId: string,
+    projectId: string,
+  ): Promise<ActiveProjectAssignmentAuthzRecord | null>;
+  /**
+   * Legacy fallback hook (`017.4` compatibility). Superseded whenever
+   * `findActiveProjectAssignment` is implemented on the store.
    */
   isProjectAssigned?(firmId: string, userId: string, projectId: string): Promise<boolean>;
 }
@@ -163,6 +189,8 @@ const DENY_DEFAULT_MESSAGES: Readonly<Record<PermissionDenyReason, string>> = Ob
   PANEL_CEILING_DENIED: 'Action is blocked by your panel security ceiling.',
   TENANT_MISMATCH: 'Resource does not belong to the active firm tenant.',
   PROJECT_NOT_ASSIGNED: 'Access denied: project is not assigned to this user.',
+  PROJECT_ASSIGNMENT_RESTRICTED:
+    'Access denied: project assignment restricts this action on the requested project.',
   RECORD_LOCKED: 'Record is approved, finalized, locked, or posted and cannot be modified.',
   SELF_APPROVAL_FORBIDDEN: 'Creators cannot approve their own records.',
   PERMISSION_DENIED: 'You do not have permission to perform this action.',
@@ -278,6 +306,33 @@ export function createMongoosePermissionEvaluationStore(): PermissionEvaluationS
         isActive: tpl.isActive,
         permissions: tpl.permissions,
         fieldVisibilityDefaults: tpl.fieldVisibilityDefaults,
+      };
+    },
+
+    async findActiveProjectAssignment(firmId, userId, projectId) {
+      if (
+        !isValidObjectIdHex(firmId) ||
+        !isValidObjectIdHex(userId) ||
+        !isValidObjectIdHex(projectId)
+      ) {
+        return null;
+      }
+      const assignment = await ProjectAssignmentModel.findOne({
+        firmId: toObjectId(firmId, 'firmId'),
+        userId: toObjectId(userId, 'userId'),
+        projectId: toObjectId(projectId, 'projectId'),
+        unassignedAt: null,
+      })
+        .select({ _id: 1, assignmentRole: 1, permissionsOverride: 1 })
+        .lean()
+        .exec();
+      if (!assignment) {
+        return null;
+      }
+      return {
+        id: assignment._id.toHexString(),
+        assignmentRole: assignment.assignmentRole,
+        permissionsOverride: assignment.permissionsOverride ?? null,
       };
     },
   };
@@ -657,17 +712,49 @@ export function createPermissionEvaluationService(
         });
       }
 
-      const assigned = store.isProjectAssigned
-        ? await store.isProjectAssigned(firmId, actorId, projectIdHex)
-        : user.assignedProjectIdsCache.some((id) => id.toLowerCase() === projectIdHex);
+      if (store.findActiveProjectAssignment) {
+        const activeAssignment = await store.findActiveProjectAssignment(
+          firmId,
+          actorId,
+          projectIdHex,
+        );
+        if (!activeAssignment) {
+          return denyResult({
+            ...commonMeta,
+            denyReason: 'PROJECT_NOT_ASSIGNED',
+            errorCode: ERROR_CODES.FORBIDDEN,
+            httpStatus: 403,
+          });
+        }
+        // Project-level overrides are strictly restrict-only (ERD 5.5):
+        // explicit `false` denies unconditionally (even over template, user allow,
+        // and creatorEditException). Any tampered `true` value is ignored.
+        const rawOverrideMap = activeAssignment.permissionsOverride as
+          Record<string, Record<string, unknown> | undefined> | null | undefined;
+        if (rawOverrideMap && typeof rawOverrideMap === 'object') {
+          const moduleRow = rawOverrideMap[module];
+          if (moduleRow && typeof moduleRow === 'object' && moduleRow[action] === false) {
+            return denyResult({
+              ...commonMeta,
+              denyReason: 'PROJECT_ASSIGNMENT_RESTRICTED',
+              errorCode: ERROR_CODES.FORBIDDEN,
+              httpStatus: 403,
+            });
+          }
+        }
+      } else {
+        const assigned = store.isProjectAssigned
+          ? await store.isProjectAssigned(firmId, actorId, projectIdHex)
+          : user.assignedProjectIdsCache.some((id) => id.toLowerCase() === projectIdHex);
 
-      if (!assigned) {
-        return denyResult({
-          ...commonMeta,
-          denyReason: 'PROJECT_NOT_ASSIGNED',
-          errorCode: ERROR_CODES.FORBIDDEN,
-          httpStatus: 403,
-        });
+        if (!assigned) {
+          return denyResult({
+            ...commonMeta,
+            denyReason: 'PROJECT_NOT_ASSIGNED',
+            errorCode: ERROR_CODES.FORBIDDEN,
+            httpStatus: 403,
+          });
+        }
       }
     }
 

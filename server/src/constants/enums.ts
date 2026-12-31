@@ -16,6 +16,12 @@ export type FirmStatus = (typeof FIRM_STATUSES)[number];
 export const USER_TYPES = ['firmAdmin', 'user', 'staff'] as const;
 export type UserType = (typeof USER_TYPES)[number];
 
+/**
+ * Project-level assignment roles stored on `project_assignments.assignmentRole` (ERD 5.5).
+ */
+export const PROJECT_ASSIGNMENT_ROLES = ['caseManager', 'associate', 'clerk'] as const;
+export type ProjectAssignmentRole = (typeof PROJECT_ASSIGNMENT_ROLES)[number];
+
 export const SESSION_ACTOR_TYPES = ['platformAdmin', 'firmUser'] as const;
 export type SessionActorType = (typeof SESSION_ACTOR_TYPES)[number];
 

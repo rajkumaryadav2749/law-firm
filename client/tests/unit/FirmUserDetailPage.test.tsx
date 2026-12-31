@@ -3,10 +3,24 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as projectAssignmentsApi from '@/features/project-assignments/projectAssignmentsApi';
 import * as usersApi from '@/features/users/usersApi';
 import { ApiClientError } from '@/lib/apiClient';
 import { AppRoutes } from '@/routes/AppRoutes';
 import { type FirmAuthActor, useAuthStore } from '@/store/authStore';
+
+vi.mock('@/features/project-assignments/projectAssignmentsApi', () => ({
+  listProjectAssignments: vi.fn().mockResolvedValue({
+    items: [],
+    meta: { page: 1, limit: 50, total: 0, totalPages: 0 },
+    requestId: 'req-mock-pa',
+  }),
+  listMyProjectAssignments: vi.fn(),
+  getProjectAssignment: vi.fn(),
+  createProjectAssignment: vi.fn(),
+  updateProjectAssignment: vi.fn(),
+  unassignProjectAssignment: vi.fn(),
+}));
 
 vi.mock('@/features/roles/roleTemplatesApi', () => ({
   listRoleTemplates: vi.fn().mockResolvedValue({
@@ -107,6 +121,28 @@ describe('FirmUserDetailPage (/firm/users/:userId)', () => {
   it('runs active -> lock -> unlock -> deactivate -> activate and reset-password lifecycle dialogs with reason validation', async () => {
     const user = userEvent.setup();
     vi.mocked(usersApi.getFirmUser).mockResolvedValue(BASE_USER);
+    vi.mocked(projectAssignmentsApi.listProjectAssignments).mockResolvedValue({
+      items: [
+        {
+          id: '65f600000000000000000901',
+          firmId: '65f600000000000000000001',
+          projectId: '65f600000000000000000501',
+          userId: OTHER_ID,
+          assignmentRole: 'associate',
+          permissionsOverride: null,
+          status: 'active',
+          assignedAt: '2026-12-01T06:00:00.000Z',
+          unassignedAt: null,
+          assignedBy: ADMIN_ID,
+          unassignedBy: null,
+          unassignReason: null,
+          createdAt: '2026-12-01T06:00:00.000Z',
+          updatedAt: '2026-12-01T06:00:00.000Z',
+        },
+      ],
+      meta: { page: 1, limit: 50, total: 1, totalPages: 1 },
+      requestId: 'req-pa-1',
+    });
     vi.mocked(usersApi.lockFirmUser)
       .mockRejectedValueOnce(
         new ApiClientError({
@@ -139,7 +175,9 @@ describe('FirmUserDetailPage (/firm/users/:userId)', () => {
 
     renderDetail();
     expect(await screen.findByText('Rohan Mehta')).toBeInTheDocument();
-    expect(screen.getByTestId('project-access-list')).toHaveTextContent('65f600000000000000000501');
+    expect(await screen.findByTestId('project-access-list')).toHaveTextContent(
+      '65f600000000000000000501',
+    );
 
     // Lock with validation error then 409 error then success
     await user.click(screen.getByRole('button', { name: 'Lock' }));
@@ -190,6 +228,11 @@ describe('FirmUserDetailPage (/firm/users/:userId)', () => {
 
   it('handles invited status note, empty project access, profile edit 409 Reload Latest, 404, and 403', async () => {
     const user = userEvent.setup();
+    vi.mocked(projectAssignmentsApi.listProjectAssignments).mockResolvedValue({
+      items: [],
+      meta: { page: 1, limit: 50, total: 0, totalPages: 0 },
+      requestId: 'req-pa-empty',
+    });
     vi.mocked(usersApi.getFirmUser).mockResolvedValueOnce({
       ...BASE_USER,
       status: 'invited',
@@ -209,7 +252,7 @@ describe('FirmUserDetailPage (/firm/users/:userId)', () => {
 
     const view = renderDetail();
     expect(await screen.findByTestId('invited-status-note')).toBeInTheDocument();
-    expect(screen.getByTestId('project-access-empty')).toBeInTheDocument();
+    expect(await screen.findByTestId('project-access-empty')).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('Full Name'));
     await user.type(screen.getByLabelText('Full Name'), 'Rohan Updated');

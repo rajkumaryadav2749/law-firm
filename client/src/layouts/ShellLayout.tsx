@@ -71,12 +71,17 @@ const ICON_MAP: Record<PanelIconName, LucideIcon> = {
 };
 
 const IMPLEMENTED_PLATFORM_NAV_KEYS = new Set(['dashboard', 'firms']);
-const LIVE_FIRM_NAV_ROUTES: Record<string, string> = {
-  dashboard: '/firm',
-  users: '/firm/users',
-  'role-templates': '/firm/roles',
-  profile: '/firm/profile',
-};
+function resolveLiveFirmNavRoute(panelId: PanelId, navKey: string): string | undefined {
+  if (navKey === 'dashboard') return '/firm';
+  if (navKey === 'assignments' && panelId === 'firm-admin') return '/firm/assignments';
+  if (navKey === 'projects' && (panelId === 'user' || panelId === 'staff')) {
+    return '/firm/assigned-projects';
+  }
+  if (navKey === 'users' && panelId === 'firm-admin') return '/firm/users';
+  if (navKey === 'role-templates' && panelId === 'firm-admin') return '/firm/roles';
+  if (navKey === 'profile') return '/firm/profile';
+  return undefined;
+}
 
 interface SidebarContentProps {
   panel: PanelConfig;
@@ -219,7 +224,7 @@ function SidebarContent({
             }
 
             if (isAuthenticatedMode && !panel.isPlatform) {
-              const liveFirmRoute = LIVE_FIRM_NAV_ROUTES[item.key];
+              const liveFirmRoute = resolveLiveFirmNavRoute(panel.id, item.key);
               if (liveFirmRoute) {
                 return (
                   <li key={item.key}>
@@ -587,10 +592,17 @@ export function ShellLayout({
                                 <Link to="/firm/users">Open Users &amp; Staff</Link>
                               </Button>
                               <Button asChild variant="secondary" size="sm">
+                                <Link to="/firm/assignments">Manage Assignments</Link>
+                              </Button>
+                              <Button asChild variant="secondary" size="sm">
                                 <Link to="/firm/roles">Role Templates</Link>
                               </Button>
                             </>
-                          ) : null}
+                          ) : (
+                            <Button asChild variant="accent" size="sm">
+                              <Link to="/firm/assigned-projects">View Assigned Projects</Link>
+                            </Button>
+                          )}
                           <Button asChild variant="secondary" size="sm">
                             <Link to="/firm/profile">My Profile</Link>
                           </Button>

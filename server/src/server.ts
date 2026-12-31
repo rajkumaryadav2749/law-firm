@@ -13,6 +13,7 @@ import {
 } from '@/services/authSession.service.js';
 import { createPlatformAdminService } from '@/services/platformAdmin.service.js';
 import { createPlatformFirmService } from '@/services/platformFirm.service.js';
+import { createProjectAssignmentService } from '@/services/projectAssignment.service.js';
 import { createRoleTemplateService } from '@/services/roleTemplate.service.js';
 import { createUserService } from '@/services/user.service.js';
 import { buildCookiePolicyFromEnv } from '@/utils/authCookies.js';
@@ -82,6 +83,7 @@ async function bootstrap(): Promise<void> {
   const platformFirmService = createPlatformFirmService({ auditService });
   const userService = createUserService({ auditService });
   const roleTemplateService = createRoleTemplateService({ auditService });
+  const projectAssignmentService = createProjectAssignmentService({ auditService });
 
   const app = createApp({
     apiPrefix: env.API_PREFIX,
@@ -129,6 +131,11 @@ async function bootstrap(): Promise<void> {
     },
     roleTemplates: {
       roleTemplateService,
+      jwtConfig,
+      verifyLivePrincipal,
+    },
+    projectAssignments: {
+      projectAssignmentService,
       jwtConfig,
       verifyLivePrincipal,
     },

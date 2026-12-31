@@ -16,6 +16,7 @@ import type {
   OwnFirmProfileRouterDeps,
   PlatformFirmRouterDeps,
 } from '@/routes/platformFirm.routes.js';
+import type { ProjectAssignmentRouterDeps } from '@/routes/projectAssignment.routes.js';
 import type { RoleTemplateRouterDeps } from '@/routes/roleTemplate.routes.js';
 import type { UserRouterDeps } from '@/routes/user.routes.js';
 import { AppError } from '@/utils/appError.js';
@@ -35,6 +36,7 @@ export interface CreateAppOptions {
   firmProfile?: OwnFirmProfileRouterDeps;
   users?: UserRouterDeps;
   roleTemplates?: RoleTemplateRouterDeps;
+  projectAssignments?: ProjectAssignmentRouterDeps;
 }
 
 const DEFAULT_CORS_ORIGINS = ['http://localhost:5173'] as const;
@@ -137,6 +139,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       firmProfile: options.firmProfile,
       users: options.users,
       roleTemplates: options.roleTemplates,
+      projectAssignments: options.projectAssignments,
     }),
   );
 
