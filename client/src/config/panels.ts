@@ -360,10 +360,17 @@ export const PANEL_DEFINITIONS: Record<PanelId, PanelConfig> = {
       },
       {
         key: 'users',
-        label: 'Users & Matrix',
-        route: '/app/role-templates',
+        label: 'Users & Staff',
+        route: '/firm/users',
         icon: 'shieldCheck',
-        description: 'Firm users, project assignments, and canonical 16×6 RBAC matrix.',
+        description: 'Firm users, staff accounts, lifecycle controls, and project access scope.',
+      },
+      {
+        key: 'profile',
+        label: 'My Profile',
+        route: '/firm/profile',
+        icon: 'userCheck',
+        description: 'View your role and project access and update contact details.',
       },
     ],
     kpis: [
@@ -541,6 +548,13 @@ export const PANEL_DEFINITIONS: Record<PanelId, PanelConfig> = {
         icon: 'barChart',
         description: 'Up to 11 assigned-scope operational and permitted reports.',
       },
+      {
+        key: 'profile',
+        label: 'My Profile',
+        route: '/firm/profile',
+        icon: 'userCheck',
+        description: 'View your role and project access and update contact details.',
+      },
     ],
     kpis: [
       {
@@ -687,6 +701,13 @@ export const PANEL_DEFINITIONS: Record<PanelId, PanelConfig> = {
         route: '/app/reports',
         icon: 'barChart',
         description: 'Up to 9 assigned operational reports (no finance/ageing).',
+      },
+      {
+        key: 'profile',
+        label: 'My Profile',
+        route: '/firm/profile',
+        icon: 'userCheck',
+        description: 'View your role and project access and update contact details.',
       },
     ],
     kpis: [

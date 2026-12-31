@@ -15,6 +15,7 @@ import {
 } from '@/middlewares/tenantContext.js';
 import { validateRequest } from '@/middlewares/validateRequest.js';
 import type { PlatformFirmService } from '@/services/platformFirm.service.js';
+import type { UserService } from '@/services/user.service.js';
 import { AppError } from '@/utils/appError.js';
 import type { JwtConfig } from '@/utils/jwt.js';
 import {
@@ -26,9 +27,11 @@ import {
   platformFirmIdParamsSchema,
   updatePlatformFirmSchema,
 } from '@/validations/platformFirm.validation.js';
+import { provisionFirmAdminSchema } from '@/validations/user.validation.js';
 
 export interface PlatformFirmRouterDeps {
   platformFirmService: PlatformFirmService;
+  userService?: UserService;
   jwtConfig: JwtConfig;
   authorityVerifier?: PlatformAdminAuthorityVerifier;
   verifyLivePrincipal?: LivePrincipalVerifier;
@@ -49,6 +52,7 @@ export function createPlatformFirmRouter(deps: PlatformFirmRouterDeps): Router {
   const router = Router();
   const controller = createPlatformFirmController({
     platformFirmService: deps.platformFirmService,
+    userService: deps.userService,
   });
 
   const baseGuards = [
@@ -123,6 +127,15 @@ export function createPlatformFirmRouter(deps: PlatformFirmRouterDeps): Router {
     validateRequest({ params: platformFirmIdParamsSchema, query: listFirmAuditQuerySchema }),
     controller.listFirmAuditEvents,
   );
+  if (deps.userService) {
+    router.post(
+      '/:id/admins',
+      ...baseGuards,
+      requireApprovedPlatformAction('platform.firm.provisionAdmin', deps.authorityVerifier),
+      validateRequest({ params: platformFirmIdParamsSchema, body: provisionFirmAdminSchema }),
+      controller.provisionFirmAdmin,
+    );
+  }
 
   return router;
 }

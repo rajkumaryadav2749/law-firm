@@ -13,6 +13,7 @@ import {
 } from '@/services/authSession.service.js';
 import { createPlatformAdminService } from '@/services/platformAdmin.service.js';
 import { createPlatformFirmService } from '@/services/platformFirm.service.js';
+import { createUserService } from '@/services/user.service.js';
 import { buildCookiePolicyFromEnv } from '@/utils/authCookies.js';
 import { setupGracefulShutdown } from '@/utils/gracefulShutdown.js';
 import { buildJwtConfigFromEnv } from '@/utils/jwt.js';
@@ -78,6 +79,7 @@ async function bootstrap(): Promise<void> {
   const auditService = createAuditEventService();
   const platformAdminService = createPlatformAdminService({ auditService });
   const platformFirmService = createPlatformFirmService({ auditService });
+  const userService = createUserService({ auditService });
 
   const app = createApp({
     apiPrefix: env.API_PREFIX,
@@ -108,11 +110,17 @@ async function bootstrap(): Promise<void> {
     },
     platformFirms: {
       platformFirmService,
+      userService,
       jwtConfig,
       verifyLivePrincipal,
     },
     firmProfile: {
       platformFirmService,
+      jwtConfig,
+      verifyLivePrincipal,
+    },
+    users: {
+      userService,
       jwtConfig,
       verifyLivePrincipal,
     },

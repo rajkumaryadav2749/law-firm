@@ -20,6 +20,14 @@ import {
   firmReasonCommandSchema,
   updatePlatformFirmSchema,
 } from '@/validations/platformFirm.validation.js';
+import {
+  createFirmUserSchema,
+  provisionFirmAdminSchema,
+  updateFirmUserProfileSchema,
+  updateSelfProfileSchema,
+  userOptionalReasonSchema,
+  userRequiredReasonSchema,
+} from '@/validations/user.validation.js';
 
 export type OpenApiHttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -793,6 +801,229 @@ export function buildOpenApiDocument(options: BuildOpenApiOptions = {}): Record<
         responses: {
           '200': {
             description: 'Own firm summary',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/firms/{id}/admins`]: {
+      post: {
+        operationId: 'provisionInitialFirmAdmin',
+        summary: 'Provision initial firmAdmin (invite or direct) for a non-archived firm',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(provisionFirmAdminSchema) } },
+        },
+        responses: {
+          '201': {
+            description: 'Provisioned firm administrator',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/me`]: {
+      get: {
+        operationId: 'getSelfUserProfile',
+        summary: 'Get authenticated firm user own profile',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Own user profile',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      patch: {
+        operationId: 'updateSelfUserProfile',
+        summary: 'Update own fullName, email, or mobile (cannot mutate role or status)',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(updateSelfProfileSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Updated own user profile',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users`]: {
+      get: {
+        operationId: 'listFirmUsers',
+        summary: 'List users within the authenticated firm (firmAdmin only)',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Paginated firm users',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      post: {
+        operationId: 'createOrInviteFirmUser',
+        summary: 'Invite or directly create a firm user or staff account (firmAdmin only)',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(createFirmUserSchema) } },
+        },
+        responses: {
+          '201': {
+            description: 'Created or invited user',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/{id}`]: {
+      get: {
+        operationId: 'getFirmUserById',
+        summary: 'Get firm user detail by ID (firmAdmin only; neutral 404 cross-firm)',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Firm user detail',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      patch: {
+        operationId: 'updateFirmUserProfile',
+        summary: 'Update user profile, contact, userType, or roleTemplateId (firmAdmin only)',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(updateFirmUserProfileSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Updated user',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/{id}/activate`]: {
+      post: {
+        operationId: 'activateFirmUser',
+        summary: 'Activate an inactive or password-ready invited firm user',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: toOpenApiSchema(userOptionalReasonSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Activated user',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/{id}/deactivate`]: {
+      post: {
+        operationId: 'deactivateFirmUser',
+        summary: 'Deactivate a firm user and revoke active sessions (no hard-delete)',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(userRequiredReasonSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Deactivated user',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/{id}/lock`]: {
+      post: {
+        operationId: 'lockFirmUser',
+        summary: 'Lock a firm user and revoke active sessions',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(userRequiredReasonSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Locked user',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/{id}/unlock`]: {
+      post: {
+        operationId: 'unlockFirmUser',
+        summary: 'Unlock a locked firm user and clear failed login counters',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: toOpenApiSchema(userOptionalReasonSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Unlocked user',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/users/{id}/reset-password`]: {
+      post: {
+        operationId: 'triggerAdminUserPasswordReset',
+        summary:
+          'Issue single-use reset token via delivery port, bump authzVersion, revoke sessions',
+        tags: ['Users'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(userRequiredReasonSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Password reset triggered',
             content: {
               'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
             },

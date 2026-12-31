@@ -11,6 +11,9 @@ import { SessionExpiredPage } from '@/features/auth/pages/SessionExpiredPage';
 import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage';
 import { PlatformFirmDetailPage } from '@/features/platform-firms/pages/PlatformFirmDetailPage';
 import { PlatformFirmsPage } from '@/features/platform-firms/pages/PlatformFirmsPage';
+import { FirmSelfProfilePage } from '@/features/users/pages/FirmSelfProfilePage';
+import { FirmUserDetailPage } from '@/features/users/pages/FirmUserDetailPage';
+import { FirmUsersPage } from '@/features/users/pages/FirmUsersPage';
 import { ShellLayout } from '@/layouts/ShellLayout';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { useAuthStore } from '@/store/authStore';
@@ -38,13 +41,48 @@ export function AppRoutes() {
       <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
       <Route
-        path="/firm/*"
+        path="/firm/profile"
         element={
           <ProtectedRoute allowedActorTypes={['firmUser']}>
-            <ShellLayout mode="authenticated" />
+            <ShellLayout mode="authenticated" activeNavKeyOverride="profile">
+              <FirmSelfProfilePage />
+            </ShellLayout>
           </ProtectedRoute>
         }
       />
+
+      <Route
+        path="/firm/users"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="users">
+              <FirmUsersPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/firm/users/:userId"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="users">
+              <FirmUserDetailPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/firm"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="dashboard" />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route path="/firm/*" element={<Navigate to="/firm" replace />} />
 
       <Route
         path="/platform/firms"

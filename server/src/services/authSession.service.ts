@@ -428,7 +428,15 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
 
       let liveIdentity: AuthenticatedFirmIdentity | AuthenticatedPlatformAdminIdentity;
       if (input.actorType === 'firmUser') {
-        const firm = await identityStore.findFirmById(session.firmId!);
+        if (!session.firmId) {
+          await sessionStore.revokeSessionFamily(session.familyId, now, 'tokenReuseDetected');
+          throw AppError.unauthorized('Session is invalid or has been revoked');
+        }
+        const firm = await identityStore.findFirmById(session.firmId);
+        if (firm && firm.id !== session.firmId) {
+          await sessionStore.revokeSessionFamily(session.familyId, now, 'tokenReuseDetected');
+          throw AppError.unauthorized('Session is invalid or has been revoked');
+        }
         if (!firm || firm.status !== 'active') {
           await sessionStore.revokeSession(session.id, now, 'adminRevoked');
           throw AppError.forbidden(
@@ -437,6 +445,10 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
           );
         }
         const user = await identityStore.findFirmUserById(firm.id, session.actorId);
+        if (user && (user.firmId !== session.firmId || user.id !== session.actorId)) {
+          await sessionStore.revokeSessionFamily(session.familyId, now, 'tokenReuseDetected');
+          throw AppError.unauthorized('Session is invalid or has been revoked');
+        }
         if (!user || user.status !== 'active') {
           await sessionStore.revokeSession(session.id, now, 'adminRevoked');
           throw new AppError({
@@ -459,6 +471,10 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
         };
       } else {
         const admin = await identityStore.findPlatformAdminById(session.actorId);
+        if (admin && admin.id !== session.actorId) {
+          await sessionStore.revokeSessionFamily(session.familyId, now, 'tokenReuseDetected');
+          throw AppError.unauthorized('Session is invalid or has been revoked');
+        }
         if (!admin || admin.status !== 'active') {
           await sessionStore.revokeSession(session.id, now, 'adminRevoked');
           throw new AppError({
@@ -524,6 +540,8 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
     }): Promise<void> {
       const now = nowFn();
       let targetSessionId: string | null = null;
+      let expectedActorId: string | null = null;
+      let expectedFirmId: string | null | undefined;
 
       if (input.rawRefreshToken) {
         try {
@@ -532,6 +550,8 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
               ? verifyFirmRefreshToken(input.rawRefreshToken, jwtConfig)
               : verifyPlatformRefreshToken(input.rawRefreshToken, jwtConfig);
           targetSessionId = claims.sid;
+          expectedActorId = claims.sub;
+          expectedFirmId = claims.firmId;
         } catch {
           targetSessionId = null;
         }
@@ -547,6 +567,12 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
 
       const session = await sessionStore.findSessionById(targetSessionId);
       if (!session || session.actorType !== input.actorType || session.revokedAt !== null) {
+        return;
+      }
+      if (
+        expectedActorId !== null &&
+        (session.actorId !== expectedActorId || session.firmId !== expectedFirmId)
+      ) {
         return;
       }
       await sessionStore.revokeSession(session.id, now, 'logout');
@@ -571,6 +597,9 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
     async getCurrentActor(auth: AuthenticatedRequestContext): Promise<PublicAuthActor> {
       if (auth.actorType === 'firmUser') {
         const firm = await identityStore.findFirmById(auth.firmId);
+        if (firm && firm.id !== auth.firmId) {
+          throw AppError.unauthorized('Session is invalid or has expired');
+        }
         if (!firm || firm.status !== 'active') {
           throw AppError.forbidden(
             'Firm workspace is suspended or unavailable.',
@@ -578,6 +607,9 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
           );
         }
         const user = await identityStore.findFirmUserById(firm.id, auth.actorId);
+        if (user && (user.firmId !== auth.firmId || user.id !== auth.actorId)) {
+          throw AppError.unauthorized('Session is invalid or has expired');
+        }
         if (!user || user.status !== 'active') {
           throw new AppError({
             code: ERROR_CODES.ACCOUNT_INACTIVE,
@@ -601,6 +633,9 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
       }
 
       const admin = await identityStore.findPlatformAdminById(auth.actorId);
+      if (admin && admin.id !== auth.actorId) {
+        throw AppError.unauthorized('Session is invalid or has expired');
+      }
       if (!admin || admin.status !== 'active') {
         throw new AppError({
           code: ERROR_CODES.ACCOUNT_INACTIVE,
@@ -639,6 +674,9 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
 
         if (claims.actorType === 'firmUser') {
           const firm = await identityStore.findFirmById(claims.firmId);
+          if (firm && firm.id !== claims.firmId) {
+            throw AppError.unauthorized('Session is invalid or has expired');
+          }
           if (!firm || firm.status !== 'active') {
             throw AppError.forbidden(
               'Firm workspace is suspended or unavailable.',
@@ -646,6 +684,9 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
             );
           }
           const user = await identityStore.findFirmUserById(firm.id, claims.actorId);
+          if (user && (user.firmId !== claims.firmId || user.id !== claims.actorId)) {
+            throw AppError.unauthorized('Session is invalid or has expired');
+          }
           if (!user || user.status !== 'active') {
             throw new AppError({
               code: ERROR_CODES.ACCOUNT_INACTIVE,
@@ -660,6 +701,9 @@ export function createAuthSessionService(options: CreateAuthSessionServiceOption
         }
 
         const admin = await identityStore.findPlatformAdminById(claims.actorId);
+        if (admin && admin.id !== claims.actorId) {
+          throw AppError.unauthorized('Session is invalid or has expired');
+        }
         if (!admin || admin.status !== 'active') {
           throw new AppError({
             code: ERROR_CODES.ACCOUNT_INACTIVE,

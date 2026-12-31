@@ -14,6 +14,7 @@ import {
   type OwnFirmProfileRouterDeps,
   type PlatformFirmRouterDeps,
 } from '@/routes/platformFirm.routes.js';
+import { createUserRouter, type UserRouterDeps } from '@/routes/user.routes.js';
 
 export interface CreateApiRouterOptions {
   apiPrefix?: string;
@@ -23,6 +24,7 @@ export interface CreateApiRouterOptions {
   platformAdmins?: PlatformAdminRouterDeps;
   platformFirms?: PlatformFirmRouterDeps;
   firmProfile?: OwnFirmProfileRouterDeps;
+  users?: UserRouterDeps;
 }
 
 /**
@@ -49,6 +51,10 @@ export function createApiRouter(options: CreateApiRouterOptions = {}): Router {
 
   if (options.firmProfile) {
     apiRouter.use('/firm', createOwnFirmProfileRouter(options.firmProfile));
+  }
+
+  if (options.users) {
+    apiRouter.use('/users', createUserRouter(options.users));
   }
 
   if (options.enableOpenApiDocs === true) {

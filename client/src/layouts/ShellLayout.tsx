@@ -71,6 +71,11 @@ const ICON_MAP: Record<PanelIconName, LucideIcon> = {
 };
 
 const IMPLEMENTED_PLATFORM_NAV_KEYS = new Set(['dashboard', 'firms']);
+const LIVE_FIRM_NAV_ROUTES: Record<string, string> = {
+  dashboard: '/firm',
+  users: '/firm/users',
+  profile: '/firm/profile',
+};
 
 interface SidebarContentProps {
   panel: PanelConfig;
@@ -177,6 +182,48 @@ function SidebarContent({
                   <li key={item.key}>
                     <Link
                       to={item.route}
+                      title={collapsed ? item.label : undefined}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => onSelectNav(item.key)}
+                      className={itemClasses}
+                    >
+                      {innerContent}
+                    </Link>
+                  </li>
+                );
+              }
+              return (
+                <li key={item.key}>
+                  <button
+                    type="button"
+                    disabled
+                    title={`${item.label} (upcoming)`}
+                    className={[
+                      'flex w-full cursor-not-allowed items-center gap-3 rounded-r-md border-l-[3px] border-transparent px-3 py-2 text-left text-sm text-muted opacity-65',
+                      collapsed ? 'justify-center px-2' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    {collapsed ? null : (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        <span className="text-[10px] tracking-wide uppercase">Soon</span>
+                      </>
+                    )}
+                  </button>
+                </li>
+              );
+            }
+
+            if (isAuthenticatedMode && !panel.isPlatform) {
+              const liveFirmRoute = LIVE_FIRM_NAV_ROUTES[item.key];
+              if (liveFirmRoute) {
+                return (
+                  <li key={item.key}>
+                    <Link
+                      to={liveFirmRoute}
                       title={collapsed ? item.label : undefined}
                       aria-current={isActive ? 'page' : undefined}
                       onClick={() => onSelectNav(item.key)}
@@ -527,6 +574,21 @@ export function ShellLayout({
                         <Button asChild variant="accent" size="sm">
                           <Link to="/platform/firms">Open Firm Registry</Link>
                         </Button>
+                      ) : null}
+                      {isAuthenticatedMode &&
+                      !panel.isPlatform &&
+                      activeNavItem.key === 'dashboard' ? (
+                        <>
+                          {authActor?.actorType === 'firmUser' &&
+                          authActor.userType === 'firmAdmin' ? (
+                            <Button asChild variant="accent" size="sm">
+                              <Link to="/firm/users">Open Users &amp; Staff</Link>
+                            </Button>
+                          ) : null}
+                          <Button asChild variant="secondary" size="sm">
+                            <Link to="/firm/profile">My Profile</Link>
+                          </Button>
+                        </>
                       ) : null}
                       <p className="font-mono text-xs text-muted-readable">{activeNavItem.route}</p>
                     </div>

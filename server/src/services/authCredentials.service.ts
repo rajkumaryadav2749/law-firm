@@ -636,7 +636,7 @@ export function createAuthCredentialsService(options: CreateAuthCredentialsServi
       }
 
       const user = await store.findFirmUserByIdentifier(firm.id, detected);
-      if (!user) {
+      if (!user || user.firmId !== firm.id) {
         await verifyPasswordAgainstDummy(input.password);
         throw AppError.unauthorized('Invalid credentials');
       }
@@ -769,7 +769,7 @@ export function createAuthCredentialsService(options: CreateAuthCredentialsServi
           return { accepted: true };
         }
         const user = await store.findFirmUserByIdentifier(firm.id, detected);
-        if (!user || user.status === 'inactive') {
+        if (!user || user.firmId !== firm.id || user.status === 'inactive') {
           return { accepted: true };
         }
         const { rawToken, tokenHash } = generateOpaqueToken(32);
@@ -827,6 +827,7 @@ export function createAuthCredentialsService(options: CreateAuthCredentialsServi
         const user = await store.findFirmUserByResetTokenHash(firm.id, tokenHash, now);
         if (
           !user ||
+          user.firmId !== firm.id ||
           !user.resetTokenHash ||
           !constantTimeHexEqual(user.resetTokenHash, tokenHash)
         ) {
@@ -892,7 +893,7 @@ export function createAuthCredentialsService(options: CreateAuthCredentialsServi
 
       if (input.actorType === 'firmUser') {
         const user = await store.findFirmUserById(input.firmId!, input.actorId);
-        if (!user) {
+        if (!user || user.firmId !== input.firmId) {
           throw AppError.notFound('User not found');
         }
         const { rawToken, tokenHash } = generateOpaqueToken(32);
@@ -949,6 +950,7 @@ export function createAuthCredentialsService(options: CreateAuthCredentialsServi
         const user = await store.findFirmUserByInviteTokenHash(firm.id, tokenHash, now);
         if (
           !user ||
+          user.firmId !== firm.id ||
           !user.inviteTokenHash ||
           !constantTimeHexEqual(user.inviteTokenHash, tokenHash)
         ) {
@@ -1004,7 +1006,11 @@ export function createAuthCredentialsService(options: CreateAuthCredentialsServi
           ? await store.findFirmUserById(input.firmId!, input.actorId)
           : await store.findPlatformAdminById(input.actorId);
 
-      if (!record) {
+      if (
+        !record ||
+        record.id !== input.actorId ||
+        (input.actorType === 'firmUser' && (record as FirmUserAuthRecord).firmId !== input.firmId)
+      ) {
         throw AppError.unauthorized('Invalid credentials');
       }
       if (record.status !== 'active') {

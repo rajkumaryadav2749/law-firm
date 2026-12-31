@@ -16,6 +16,7 @@ import type {
   OwnFirmProfileRouterDeps,
   PlatformFirmRouterDeps,
 } from '@/routes/platformFirm.routes.js';
+import type { UserRouterDeps } from '@/routes/user.routes.js';
 import { AppError } from '@/utils/appError.js';
 
 export interface CreateAppOptions {
@@ -31,6 +32,7 @@ export interface CreateAppOptions {
   platformAdmins?: PlatformAdminRouterDeps;
   platformFirms?: PlatformFirmRouterDeps;
   firmProfile?: OwnFirmProfileRouterDeps;
+  users?: UserRouterDeps;
 }
 
 const DEFAULT_CORS_ORIGINS = ['http://localhost:5173'] as const;
@@ -131,6 +133,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       platformAdmins: options.platformAdmins,
       platformFirms: options.platformFirms,
       firmProfile: options.firmProfile,
+      users: options.users,
     }),
   );
 

@@ -78,14 +78,15 @@ function invokeMiddleware(
 }
 
 describe('platformActionGuard & non-inheritance context invariants', () => {
-  it('validates the 15-key APPROVED_PLATFORM_ADMIN_ACTIONS registry and rejects unapproved actions fail-closed', () => {
+  it('validates the 16-key APPROVED_PLATFORM_ADMIN_ACTIONS registry and rejects unapproved actions fail-closed', () => {
     const keys = Object.keys(APPROVED_PLATFORM_ADMIN_ACTIONS);
-    expect(keys).toHaveLength(15);
+    expect(keys).toHaveLength(16);
     expect(APPROVED_PLATFORM_ADMIN_ACTIONS['platform.admin.readSelf']).toBeNull();
     expect(APPROVED_PLATFORM_ADMIN_ACTIONS['platform.admin.create']).toBe('managePlatformAdmins');
     expect(APPROVED_PLATFORM_ADMIN_ACTIONS['platform.firm.create']).toBe('manageFirms');
     expect(APPROVED_PLATFORM_ADMIN_ACTIONS['platform.firm.archive']).toBe('manageFirms');
     expect(APPROVED_PLATFORM_ADMIN_ACTIONS['platform.firm.auditRead']).toBe('manageFirms');
+    expect(APPROVED_PLATFORM_ADMIN_ACTIONS['platform.firm.provisionAdmin']).toBe('manageFirms');
 
     expect(isApprovedPlatformAdminAction('platform.firm.suspend')).toBe(true);
     expect(isApprovedPlatformAdminAction('platform.firm.delete')).toBe(false);

@@ -31,6 +31,7 @@ export const APPROVED_PLATFORM_ADMIN_ACTIONS = {
   'platform.firm.reactivate': 'manageFirms',
   'platform.firm.archive': 'manageFirms',
   'platform.firm.auditRead': 'manageFirms',
+  'platform.firm.provisionAdmin': 'manageFirms',
 } as const satisfies Record<string, PlatformPermissionKey | null>;
 
 export type ApprovedPlatformAdminAction = keyof typeof APPROVED_PLATFORM_ADMIN_ACTIONS;

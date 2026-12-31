@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 
 import type { PlatformFirmService } from '@/services/platformFirm.service.js';
+import type { UserService } from '@/services/user.service.js';
 import { sendSuccess } from '@/utils/apiResponse.js';
 import { AppError } from '@/utils/appError.js';
 import type {
@@ -12,9 +13,11 @@ import type {
   PlatformFirmIdParams,
   UpdatePlatformFirmDto,
 } from '@/validations/platformFirm.validation.js';
+import type { ProvisionFirmAdminDto } from '@/validations/user.validation.js';
 
 export interface PlatformFirmControllerDeps {
   platformFirmService: PlatformFirmService;
+  userService?: UserService;
 }
 
 /**
@@ -22,7 +25,7 @@ export interface PlatformFirmControllerDeps {
  * Never imports Mongoose models or runs business logic.
  */
 export function createPlatformFirmController(deps: PlatformFirmControllerDeps) {
-  const { platformFirmService } = deps;
+  const { platformFirmService, userService } = deps;
 
   const listFirms: RequestHandler = async (req, res, next) => {
     try {
@@ -151,6 +154,23 @@ export function createPlatformFirmController(deps: PlatformFirmControllerDeps) {
     }
   };
 
+  const provisionFirmAdmin: RequestHandler = async (req, res, next) => {
+    try {
+      if (!req.platformContext) {
+        throw AppError.forbidden('Platform administrator context is required');
+      }
+      if (!userService) {
+        throw AppError.internal('Firm administrator provisioning is unavailable');
+      }
+      const params = req.validated?.params as PlatformFirmIdParams;
+      const body = req.validated?.body as ProvisionFirmAdminDto;
+      const user = await userService.provisionFirmAdmin(req.platformContext, params.id, body);
+      sendSuccess(res, { user }, 201);
+    } catch (err) {
+      next(err);
+    }
+  };
+
   const getOwnFirmProfile: RequestHandler = async (req, res, next) => {
     try {
       if (!req.tenant) {
@@ -173,6 +193,7 @@ export function createPlatformFirmController(deps: PlatformFirmControllerDeps) {
     reactivateFirm,
     archiveFirm,
     listFirmAuditEvents,
+    provisionFirmAdmin,
     getOwnFirmProfile,
   };
 }
