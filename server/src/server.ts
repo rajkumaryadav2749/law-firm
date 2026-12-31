@@ -2,6 +2,7 @@ import { createApp } from '@/app.js';
 import { connectDb, disconnectDb } from '@/config/db.js';
 import { EnvValidationError, getSafeEnvSummary, getServerEnv } from '@/config/env.js';
 import { createLogger } from '@/config/logger.js';
+import { createAuditEventService } from '@/services/auditEvent.service.js';
 import {
   createAuthCredentialsService,
   createMongooseAuthIdentityStore,
@@ -10,6 +11,8 @@ import {
   createAuthSessionService,
   createMongooseAuthSessionStore,
 } from '@/services/authSession.service.js';
+import { createPlatformAdminService } from '@/services/platformAdmin.service.js';
+import { createPlatformFirmService } from '@/services/platformFirm.service.js';
 import { buildCookiePolicyFromEnv } from '@/utils/authCookies.js';
 import { setupGracefulShutdown } from '@/utils/gracefulShutdown.js';
 import { buildJwtConfigFromEnv } from '@/utils/jwt.js';
@@ -71,6 +74,11 @@ async function bootstrap(): Promise<void> {
     },
   });
 
+  const verifyLivePrincipal = sessionService.createLivePrincipalVerifier();
+  const auditService = createAuditEventService();
+  const platformAdminService = createPlatformAdminService({ auditService });
+  const platformFirmService = createPlatformFirmService({ auditService });
+
   const app = createApp({
     apiPrefix: env.API_PREFIX,
     corsOrigins: env.corsOrigins,
@@ -92,6 +100,21 @@ async function bootstrap(): Promise<void> {
         windowMs: env.RATE_LIMIT_WINDOW_MS,
         limit: env.AUTH_RATE_LIMIT_MAX,
       },
+    },
+    platformAdmins: {
+      platformAdminService,
+      jwtConfig,
+      verifyLivePrincipal,
+    },
+    platformFirms: {
+      platformFirmService,
+      jwtConfig,
+      verifyLivePrincipal,
+    },
+    firmProfile: {
+      platformFirmService,
+      jwtConfig,
+      verifyLivePrincipal,
     },
   });
 

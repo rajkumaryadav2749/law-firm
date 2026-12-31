@@ -9,6 +9,8 @@ import { PlatformLoginPage } from '@/features/auth/pages/PlatformLoginPage';
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage';
 import { SessionExpiredPage } from '@/features/auth/pages/SessionExpiredPage';
 import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage';
+import { PlatformFirmDetailPage } from '@/features/platform-firms/pages/PlatformFirmDetailPage';
+import { PlatformFirmsPage } from '@/features/platform-firms/pages/PlatformFirmsPage';
 import { ShellLayout } from '@/layouts/ShellLayout';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { useAuthStore } from '@/store/authStore';
@@ -45,10 +47,32 @@ export function AppRoutes() {
       />
 
       <Route
+        path="/platform/firms"
+        element={
+          <ProtectedRoute allowedActorTypes={['platformAdmin']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="firms">
+              <PlatformFirmsPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/platform/firms/:firmId"
+        element={
+          <ProtectedRoute allowedActorTypes={['platformAdmin']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="firms">
+              <PlatformFirmDetailPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
         path="/platform/*"
         element={
           <ProtectedRoute allowedActorTypes={['platformAdmin']}>
-            <ShellLayout mode="authenticated" />
+            <ShellLayout mode="authenticated" activeNavKeyOverride="dashboard" />
           </ProtectedRoute>
         }
       />

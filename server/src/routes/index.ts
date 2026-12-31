@@ -4,12 +4,25 @@ import { buildOpenApiDocument } from '@/config/openapi.js';
 import type { ReadinessChecker } from '@/controllers/health.controller.js';
 import { type AuthRouterDeps, createAuthRouter } from '@/routes/auth.routes.js';
 import { createHealthRouter } from '@/routes/health.routes.js';
+import {
+  createPlatformAdminRouter,
+  type PlatformAdminRouterDeps,
+} from '@/routes/platformAdmin.routes.js';
+import {
+  createOwnFirmProfileRouter,
+  createPlatformFirmRouter,
+  type OwnFirmProfileRouterDeps,
+  type PlatformFirmRouterDeps,
+} from '@/routes/platformFirm.routes.js';
 
 export interface CreateApiRouterOptions {
   apiPrefix?: string;
   enableOpenApiDocs?: boolean;
   checkReadiness?: ReadinessChecker;
   auth?: AuthRouterDeps;
+  platformAdmins?: PlatformAdminRouterDeps;
+  platformFirms?: PlatformFirmRouterDeps;
+  firmProfile?: OwnFirmProfileRouterDeps;
 }
 
 /**
@@ -24,6 +37,18 @@ export function createApiRouter(options: CreateApiRouterOptions = {}): Router {
 
   if (options.auth) {
     apiRouter.use('/auth', createAuthRouter(options.auth));
+  }
+
+  if (options.platformAdmins) {
+    apiRouter.use('/platform/admins', createPlatformAdminRouter(options.platformAdmins));
+  }
+
+  if (options.platformFirms) {
+    apiRouter.use('/platform/firms', createPlatformFirmRouter(options.platformFirms));
+  }
+
+  if (options.firmProfile) {
+    apiRouter.use('/firm', createOwnFirmProfileRouter(options.firmProfile));
   }
 
   if (options.enableOpenApiDocs === true) {

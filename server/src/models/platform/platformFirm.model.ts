@@ -37,6 +37,9 @@ const platformFirmSchema = new Schema<PlatformFirmDocument>(
       uppercase: true,
       minlength: 2,
       maxlength: 12,
+      immutable: function (this: PlatformFirmDocument) {
+        return this.status !== 'pending';
+      },
     },
     legalName: {
       type: String,

@@ -28,8 +28,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -70,10 +70,13 @@ const ICON_MAP: Record<PanelIconName, LucideIcon> = {
   wallet: Wallet,
 };
 
+const IMPLEMENTED_PLATFORM_NAV_KEYS = new Set(['dashboard', 'firms']);
+
 interface SidebarContentProps {
   panel: PanelConfig;
   activeNavKey: string;
   collapsed: boolean;
+  isAuthenticatedMode: boolean;
   footerTitle: string;
   footerSubtitle: string;
   onSelectNav: (key: string) => void;
@@ -85,6 +88,7 @@ function SidebarContent({
   panel,
   activeNavKey,
   collapsed,
+  isAuthenticatedMode,
   footerTitle,
   footerSubtitle,
   onSelectNav,
@@ -137,6 +141,77 @@ function SidebarContent({
           {panel.navItems.map((item) => {
             const Icon = ICON_MAP[item.icon];
             const isActive = item.key === activeNavKey;
+            const itemClasses = [
+              'flex w-full items-center gap-3 rounded-r-md border-l-[3px] px-3 py-2 text-left text-sm transition-colors',
+              'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent',
+              isActive
+                ? 'border-accent bg-brand-secondary font-medium text-surface'
+                : 'border-transparent text-surface/85 hover:bg-brand-secondary hover:text-surface',
+              collapsed ? 'justify-center px-2' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            const innerContent = (
+              <>
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${isActive ? 'text-accent' : 'text-muted'}`}
+                  aria-hidden="true"
+                />
+                {collapsed ? null : (
+                  <>
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {item.shared ? (
+                      <span className="rounded border border-accent px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-surface">
+                        Shared
+                      </span>
+                    ) : null}
+                  </>
+                )}
+              </>
+            );
+
+            if (isAuthenticatedMode && panel.isPlatform) {
+              const isLive = IMPLEMENTED_PLATFORM_NAV_KEYS.has(item.key);
+              if (isLive) {
+                return (
+                  <li key={item.key}>
+                    <Link
+                      to={item.route}
+                      title={collapsed ? item.label : undefined}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => onSelectNav(item.key)}
+                      className={itemClasses}
+                    >
+                      {innerContent}
+                    </Link>
+                  </li>
+                );
+              }
+              return (
+                <li key={item.key}>
+                  <button
+                    type="button"
+                    disabled
+                    title={`${item.label} (upcoming)`}
+                    className={[
+                      'flex w-full cursor-not-allowed items-center gap-3 rounded-r-md border-l-[3px] border-transparent px-3 py-2 text-left text-sm text-muted opacity-65',
+                      collapsed ? 'justify-center px-2' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    {collapsed ? null : (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        <span className="text-[10px] tracking-wide uppercase">Soon</span>
+                      </>
+                    )}
+                  </button>
+                </li>
+              );
+            }
+
             return (
               <li key={item.key}>
                 <button
@@ -144,31 +219,9 @@ function SidebarContent({
                   title={collapsed ? item.label : undefined}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => onSelectNav(item.key)}
-                  className={[
-                    'flex w-full items-center gap-3 rounded-r-md border-l-[3px] px-3 py-2 text-left text-sm transition-colors',
-                    'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent',
-                    isActive
-                      ? 'border-accent bg-brand-secondary font-medium text-surface'
-                      : 'border-transparent text-surface/85 hover:bg-brand-secondary hover:text-surface',
-                    collapsed ? 'justify-center px-2' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
+                  className={itemClasses}
                 >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 ${isActive ? 'text-accent' : 'text-muted'}`}
-                    aria-hidden="true"
-                  />
-                  {collapsed ? null : (
-                    <>
-                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      {item.shared ? (
-                        <span className="rounded border border-accent px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-surface">
-                          Shared
-                        </span>
-                      ) : null}
-                    </>
-                  )}
+                  {innerContent}
                 </button>
               </li>
             );
@@ -196,9 +249,15 @@ function resolveAuthenticatedPanelId(actor: AuthActor | null): PanelId {
 
 export interface ShellLayoutProps {
   mode?: 'authenticated' | 'prototype';
+  activeNavKeyOverride?: string;
+  children?: ReactNode;
 }
 
-export function ShellLayout({ mode = 'prototype' }: ShellLayoutProps) {
+export function ShellLayout({
+  mode = 'prototype',
+  activeNavKeyOverride,
+  children,
+}: ShellLayoutProps) {
   const navigate = useNavigate();
   const isAuthenticatedMode = mode === 'authenticated';
 
@@ -218,8 +277,9 @@ export function ShellLayout({ mode = 'prototype' }: ShellLayoutProps) {
 
   const activePanel = isAuthenticatedMode ? resolveAuthenticatedPanelId(authActor) : uiActivePanel;
   const panel = PANEL_DEFINITIONS[activePanel];
+  const effectiveNavKey = activeNavKeyOverride ?? activeNavKey;
   const activeNavItem =
-    panel.navItems.find((item) => item.key === activeNavKey) ?? panel.navItems[0]!;
+    panel.navItems.find((item) => item.key === effectiveNavKey) ?? panel.navItems[0]!;
   const fyInfo = getIndianFinancialYearInfo();
 
   const scopeBadgeText =
@@ -293,6 +353,7 @@ export function ShellLayout({ mode = 'prototype' }: ShellLayoutProps) {
             panel={panel}
             activeNavKey={activeNavItem.key}
             collapsed={sidebarCollapsed}
+            isAuthenticatedMode={isAuthenticatedMode}
             footerTitle={footerTitle}
             footerSubtitle={footerSubtitle}
             onSelectNav={setActiveNavKey}
@@ -313,6 +374,7 @@ export function ShellLayout({ mode = 'prototype' }: ShellLayoutProps) {
                 panel={panel}
                 activeNavKey={activeNavItem.key}
                 collapsed={false}
+                isAuthenticatedMode={isAuthenticatedMode}
                 footerTitle={footerTitle}
                 footerSubtitle={footerSubtitle}
                 onSelectNav={setActiveNavKey}
@@ -405,101 +467,116 @@ export function ShellLayout({ mode = 'prototype' }: ShellLayoutProps) {
 
           <main id="main-content" className="flex-1 bg-canvas px-4 py-6 lg:px-6">
             <div className="mx-auto max-w-7xl space-y-6">
-              {isAuthenticatedMode ? null : (
-                <section
-                  aria-label="DEMO 1 panel preview selector"
-                  className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <p className="text-xs font-semibold tracking-wide text-muted-readable uppercase">
-                      DEMO 1 Panel Preview
-                    </p>
-                    <p className="text-xs text-muted-readable">
-                      Inspect all 4 panel layouts with mock data (no auth, no firm switcher).
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {PANEL_ORDER.map((panelId) => {
-                      const option = PANEL_DEFINITIONS[panelId];
-                      const isActive = panelId === activePanel;
-                      return (
-                        <Button
-                          key={panelId}
-                          size="sm"
-                          variant={isActive ? 'accent' : 'secondary'}
-                          aria-pressed={isActive}
-                          onClick={() => setActivePanel(panelId)}
-                        >
-                          {option.shortLabel}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
-
-              {/* Active Panel / Route Heading */}
-              <section className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-2xl font-semibold tracking-tight text-brand-primary">
-                      {panel.label} — {activeNavItem.label}
-                    </h1>
-                    {activeNavItem.shared ? <Badge variant="shared">GLOBAL / SHARED</Badge> : null}
-                    <Badge variant="outline">MOCK DATA</Badge>
-                  </div>
-                  <p className="mt-1 max-w-3xl text-sm text-muted-readable">
-                    {activeNavItem.key === 'dashboard'
-                      ? panel.scopeDescription
-                      : activeNavItem.description}
-                  </p>
-                </div>
-                <p className="font-mono text-xs text-muted-readable">{activeNavItem.route}</p>
-              </section>
-
-              {panel.privacyNotice && activeNavItem.key === 'dashboard' ? (
-                <div className="rounded-lg border border-border bg-surface px-4 py-3 text-xs text-muted-readable">
-                  <span className="font-semibold text-brand-primary">Privacy Guard: </span>
-                  {panel.privacyNotice}
-                </div>
-              ) : null}
-
-              {activeNavItem.key === 'dashboard' ? (
-                <section
-                  aria-label={`${panel.label} KPIs`}
-                  data-testid="kpi-grid"
-                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                >
-                  {panel.kpis.map((kpi) => (
-                    <article
-                      key={kpi.key}
-                      data-testid="kpi-card"
-                      className="rounded-lg border border-border bg-surface p-4"
-                    >
-                      <p className="text-xs font-medium tracking-wide text-muted-readable uppercase">
-                        {kpi.label}
-                      </p>
-                      <p
-                        className={`mt-2 text-xl font-semibold text-brand-primary tabular-nums ${
-                          kpi.numeric ? 'text-right' : 'text-left'
-                        }`}
-                      >
-                        {kpi.value}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-readable">{kpi.hint}</p>
-                    </article>
-                  ))}
-                </section>
+              {children ? (
+                children
               ) : (
-                <section className="rounded-lg border border-border bg-surface p-6">
-                  <p className="text-sm font-semibold text-brand-primary">
-                    Planned Route: <span className="font-mono">{activeNavItem.route}</span>
-                  </p>
-                  <p className="mt-2 text-sm text-muted-readable">
-                    Mock navigation preview only. Interactive forms, RBAC checks, and API wiring for{' '}
-                    {activeNavItem.label} arrive in upcoming implementation phases.
-                  </p>
-                </section>
+                <>
+                  {isAuthenticatedMode ? null : (
+                    <section
+                      aria-label="DEMO 1 panel preview selector"
+                      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div>
+                        <p className="text-xs font-semibold tracking-wide text-muted-readable uppercase">
+                          DEMO 1 Panel Preview
+                        </p>
+                        <p className="text-xs text-muted-readable">
+                          Inspect all 4 panel layouts with mock data (no auth, no firm switcher).
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {PANEL_ORDER.map((panelId) => {
+                          const option = PANEL_DEFINITIONS[panelId];
+                          const isActive = panelId === activePanel;
+                          return (
+                            <Button
+                              key={panelId}
+                              size="sm"
+                              variant={isActive ? 'accent' : 'secondary'}
+                              aria-pressed={isActive}
+                              onClick={() => setActivePanel(panelId)}
+                            >
+                              {option.shortLabel}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Active Panel / Route Heading */}
+                  <section className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="text-2xl font-semibold tracking-tight text-brand-primary">
+                          {panel.label} — {activeNavItem.label}
+                        </h1>
+                        {activeNavItem.shared ? (
+                          <Badge variant="shared">GLOBAL / SHARED</Badge>
+                        ) : null}
+                        <Badge variant="outline">MOCK DATA</Badge>
+                      </div>
+                      <p className="mt-1 max-w-3xl text-sm text-muted-readable">
+                        {activeNavItem.key === 'dashboard'
+                          ? panel.scopeDescription
+                          : activeNavItem.description}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isAuthenticatedMode && panel.isPlatform ? (
+                        <Button asChild variant="accent" size="sm">
+                          <Link to="/platform/firms">Open Firm Registry</Link>
+                        </Button>
+                      ) : null}
+                      <p className="font-mono text-xs text-muted-readable">{activeNavItem.route}</p>
+                    </div>
+                  </section>
+
+                  {panel.privacyNotice && activeNavItem.key === 'dashboard' ? (
+                    <div className="rounded-lg border border-border bg-surface px-4 py-3 text-xs text-muted-readable">
+                      <span className="font-semibold text-brand-primary">Privacy Guard: </span>
+                      {panel.privacyNotice}
+                    </div>
+                  ) : null}
+
+                  {activeNavItem.key === 'dashboard' ? (
+                    <section
+                      aria-label={`${panel.label} KPIs`}
+                      data-testid="kpi-grid"
+                      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    >
+                      {panel.kpis.map((kpi) => (
+                        <article
+                          key={kpi.key}
+                          data-testid="kpi-card"
+                          className="rounded-lg border border-border bg-surface p-4"
+                        >
+                          <p className="text-xs font-medium tracking-wide text-muted-readable uppercase">
+                            {kpi.label}
+                          </p>
+                          <p
+                            className={`mt-2 text-xl font-semibold text-brand-primary tabular-nums ${
+                              kpi.numeric ? 'text-right' : 'text-left'
+                            }`}
+                          >
+                            {kpi.value}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-readable">{kpi.hint}</p>
+                        </article>
+                      ))}
+                    </section>
+                  ) : (
+                    <section className="rounded-lg border border-border bg-surface p-6">
+                      <p className="text-sm font-semibold text-brand-primary">
+                        Planned Route: <span className="font-mono">{activeNavItem.route}</span>
+                      </p>
+                      <p className="mt-2 text-sm text-muted-readable">
+                        Mock navigation preview only. Interactive forms, RBAC checks, and API wiring
+                        for {activeNavItem.label} arrive in upcoming implementation phases.
+                      </p>
+                    </section>
+                  )}
+                </>
               )}
             </div>
           </main>

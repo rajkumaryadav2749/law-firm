@@ -119,7 +119,7 @@ export const PANEL_DEFINITIONS: Record<PanelId, PanelConfig> = {
       {
         key: 'dashboard',
         label: 'Platform Overview',
-        route: '/platform/dashboard',
+        route: '/platform',
         icon: 'layoutDashboard',
         description:
           'Platform registry health, pending approvals, and opt-in group summary status.',

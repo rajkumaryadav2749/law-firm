@@ -1,4 +1,6 @@
 import type { UserType } from '@/constants/enums.js';
+import type { ApprovedPlatformAdminAction } from '@/middlewares/platformActionGuard.js';
+import type { PlatformAdminPermissions } from '@/models/platform/platformAdmin.model.js';
 import type { PlatformContext, TenantContext } from '@/utils/tenantContext.js';
 
 export interface ValidatedRequestParts {
@@ -39,6 +41,8 @@ declare global {
       auth?: AuthenticatedRequestContext;
       tenant?: Readonly<TenantContext>;
       platformContext?: Readonly<PlatformContext>;
+      platformPermissions?: Readonly<PlatformAdminPermissions>;
+      platformAction?: ApprovedPlatformAdminAction;
     }
   }
 }

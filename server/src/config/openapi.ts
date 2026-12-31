@@ -9,6 +9,17 @@ import {
   platformAdminLoginSchema,
   requestPasswordResetSchema,
 } from '@/validations/auth.validation.js';
+import {
+  changePlatformAdminStatusSchema,
+  createPlatformAdminSchema,
+  updatePlatformAdminSchema,
+} from '@/validations/platformAdmin.validation.js';
+import {
+  activateFirmCommandSchema,
+  createPlatformFirmSchema,
+  firmReasonCommandSchema,
+  updatePlatformFirmSchema,
+} from '@/validations/platformFirm.validation.js';
 
 export type OpenApiHttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -38,7 +49,10 @@ export interface BuildOpenApiOptions {
 const registeredOperations: OpenApiOperationDefinition[] = [];
 
 function toOpenApiSchema(zodSchema: ZodType): Record<string, unknown> {
-  const raw = z.toJSONSchema(zodSchema) as Record<string, unknown>;
+  const raw = z.toJSONSchema(zodSchema, {
+    io: 'input',
+    unrepresentable: 'any',
+  }) as Record<string, unknown>;
   const { $schema: _unusedSchema, ...openApiSchema } = raw;
   return openApiSchema;
 }
@@ -495,6 +509,292 @@ export function buildOpenApiDocument(options: BuildOpenApiOptions = {}): Record<
             description: 'CSRF failure',
             content: {
               'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/admins/me`]: {
+      get: {
+        operationId: 'getCurrentPlatformAdmin',
+        summary: 'Get authenticated platform administrator profile',
+        tags: ['Platform Admins'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Platform administrator profile',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/admins`]: {
+      get: {
+        operationId: 'listPlatformAdmins',
+        summary: 'List platform administrator accounts (requires managePlatformAdmins)',
+        tags: ['Platform Admins'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Paginated platform administrators',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      post: {
+        operationId: 'createPlatformAdmin',
+        summary: 'Create a platform administrator account (requires managePlatformAdmins)',
+        tags: ['Platform Admins'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(createPlatformAdminSchema) } },
+        },
+        responses: {
+          '201': {
+            description: 'Created platform administrator',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/admins/{id}`]: {
+      get: {
+        operationId: 'getPlatformAdminById',
+        summary: 'Get platform administrator by ID (requires managePlatformAdmins)',
+        tags: ['Platform Admins'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Platform administrator detail',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      patch: {
+        operationId: 'updatePlatformAdmin',
+        summary: 'Update platform administrator name, MFA, or permissions',
+        tags: ['Platform Admins'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(updatePlatformAdminSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Updated platform administrator',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/admins/{id}/status`]: {
+      post: {
+        operationId: 'changePlatformAdminStatus',
+        summary: 'Transition platform administrator status (active|inactive|locked)',
+        tags: ['Platform Admins'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(changePlatformAdminStatusSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Updated platform administrator status',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/firms`]: {
+      get: {
+        operationId: 'listPlatformFirms',
+        summary: 'List registered firms (requires manageFirms)',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Paginated platform firms',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      post: {
+        operationId: 'createPlatformFirm',
+        summary: 'Onboard a new firm (pending by default or active immediately)',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(createPlatformFirmSchema) } },
+        },
+        responses: {
+          '201': {
+            description: 'Created firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/firms/{id}`]: {
+      get: {
+        operationId: 'getPlatformFirmById',
+        summary: 'Get firm detail by ID (requires manageFirms)',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Firm detail',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+      patch: {
+        operationId: 'updatePlatformFirm',
+        summary: 'Edit firm metadata (firmCode/shortCode immutable once activated)',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(updatePlatformFirmSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Updated firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/firms/{id}/activate`]: {
+      post: {
+        operationId: 'activatePlatformFirm',
+        summary: 'Activate a pending firm (pending -> active)',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: toOpenApiSchema(activateFirmCommandSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Activated firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/firms/{id}/suspend`]: {
+      post: {
+        operationId: 'suspendPlatformFirm',
+        summary: 'Suspend an active firm and revoke active firm sessions',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(firmReasonCommandSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Suspended firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/firms/{id}/reactivate`]: {
+      post: {
+        operationId: 'reactivatePlatformFirm',
+        summary: 'Reactivate a suspended firm (suspended -> active)',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(firmReasonCommandSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Reactivated firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/firms/{id}/archive`]: {
+      post: {
+        operationId: 'archivePlatformFirm',
+        summary: 'Soft-archive a firm permanently and revoke active firm sessions (no hard-delete)',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toOpenApiSchema(firmReasonCommandSchema) } },
+        },
+        responses: {
+          '200': {
+            description: 'Archived firm',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/platform/firms/{id}/audit-events`]: {
+      get: {
+        operationId: 'listPlatformFirmAuditEvents',
+        summary: 'List platform governance audit events for a firm (firmId: null only)',
+        tags: ['Platform Firms'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Paginated firm governance audit events',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/firm/profile`]: {
+      get: {
+        operationId: 'getOwnFirmProfile',
+        summary: 'Read-only own-firm summary strictly for Firm Admin session scope',
+        tags: ['Firm'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Own firm summary',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
             },
           },
         },

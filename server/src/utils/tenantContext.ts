@@ -122,6 +122,13 @@ export function buildPlatformContextFromAuth(
 }
 
 export function runWithTenantContext<T>(context: Readonly<TenantContext>, fn: () => T): T {
+  const active = executionContextStorage.getStore();
+  if (active?.scope === 'platform') {
+    throw AppError.forbidden(
+      'Firm tenant context cannot be inherited inside a platform session',
+      ERROR_CODES.TENANT_ISOLATION_VIOLATION,
+    );
+  }
   if (context.scope !== 'firm' || context.actorType !== 'firmUser') {
     throw AppError.forbidden(
       'Firm tenant context is required for private operations',
@@ -132,6 +139,13 @@ export function runWithTenantContext<T>(context: Readonly<TenantContext>, fn: ()
 }
 
 export function runWithPlatformContext<T>(context: Readonly<PlatformContext>, fn: () => T): T {
+  const active = executionContextStorage.getStore();
+  if (active?.scope === 'firm') {
+    throw AppError.forbidden(
+      'Platform context cannot be entered inside a firm tenant session',
+      ERROR_CODES.TENANT_ISOLATION_VIOLATION,
+    );
+  }
   if (
     context.scope !== 'platform' ||
     context.actorType !== 'platformAdmin' ||

@@ -11,6 +11,11 @@ import { createApiRateLimiter, type RateLimiterOptions } from '@/middlewares/rat
 import { requestContextMiddleware } from '@/middlewares/requestContext.js';
 import type { AuthRouterDeps } from '@/routes/auth.routes.js';
 import { createApiRouter } from '@/routes/index.js';
+import type { PlatformAdminRouterDeps } from '@/routes/platformAdmin.routes.js';
+import type {
+  OwnFirmProfileRouterDeps,
+  PlatformFirmRouterDeps,
+} from '@/routes/platformFirm.routes.js';
 import { AppError } from '@/utils/appError.js';
 
 export interface CreateAppOptions {
@@ -23,6 +28,9 @@ export interface CreateAppOptions {
   rateLimit?: Omit<RateLimiterOptions, 'apiPrefix'>;
   checkReadiness?: ReadinessChecker;
   auth?: AuthRouterDeps;
+  platformAdmins?: PlatformAdminRouterDeps;
+  platformFirms?: PlatformFirmRouterDeps;
+  firmProfile?: OwnFirmProfileRouterDeps;
 }
 
 const DEFAULT_CORS_ORIGINS = ['http://localhost:5173'] as const;
@@ -120,6 +128,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
       enableOpenApiDocs,
       checkReadiness: options.checkReadiness,
       auth: options.auth,
+      platformAdmins: options.platformAdmins,
+      platformFirms: options.platformFirms,
+      firmProfile: options.firmProfile,
     }),
   );
 

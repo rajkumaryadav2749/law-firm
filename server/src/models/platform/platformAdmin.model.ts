@@ -4,14 +4,46 @@ import { COLLECTIONS } from '@/constants/collections.js';
 import { ACCOUNT_STATUSES, type AccountStatus } from '@/constants/enums.js';
 import { applyStandardSchemaOptions } from '@/utils/mongooseConventions.js';
 
+export const PLATFORM_PERMISSION_KEYS = [
+  'manageFirms',
+  'managePlatformAdmins',
+  'manageGlobalMasters',
+  'approveSharedChanges',
+  'mergeSharedRecords',
+  'viewPlatformHealth',
+  'viewOptInFinanceSummary',
+  'viewPlatformAudit',
+] as const;
+
+export type PlatformPermissionKey = (typeof PLATFORM_PERMISSION_KEYS)[number];
+
 export interface PlatformAdminPermissions {
   manageFirms: boolean;
+  managePlatformAdmins: boolean;
   manageGlobalMasters: boolean;
   approveSharedChanges: boolean;
   mergeSharedRecords: boolean;
   viewPlatformHealth: boolean;
   viewOptInFinanceSummary: boolean;
   viewPlatformAudit: boolean;
+}
+
+/**
+ * Returns least-privilege defaults (every platform capability `false`).
+ */
+export function createDefaultPlatformPermissions(
+  overrides: Partial<PlatformAdminPermissions> = {},
+): PlatformAdminPermissions {
+  return {
+    manageFirms: overrides.manageFirms === true,
+    managePlatformAdmins: overrides.managePlatformAdmins === true,
+    manageGlobalMasters: overrides.manageGlobalMasters === true,
+    approveSharedChanges: overrides.approveSharedChanges === true,
+    mergeSharedRecords: overrides.mergeSharedRecords === true,
+    viewPlatformHealth: overrides.viewPlatformHealth === true,
+    viewOptInFinanceSummary: overrides.viewOptInFinanceSummary === true,
+    viewPlatformAudit: overrides.viewPlatformAudit === true,
+  };
 }
 
 export interface PlatformAdminDocument {
@@ -40,6 +72,7 @@ const REDACTED_SECRET_FIELDS = ['passwordHash', 'resetTokenHash', 'inviteTokenHa
 const platformPermissionsSchema = new Schema<PlatformAdminPermissions>(
   {
     manageFirms: { type: Boolean, default: false },
+    managePlatformAdmins: { type: Boolean, default: false },
     manageGlobalMasters: { type: Boolean, default: false },
     approveSharedChanges: { type: Boolean, default: false },
     mergeSharedRecords: { type: Boolean, default: false },
