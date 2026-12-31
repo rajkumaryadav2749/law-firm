@@ -1,4 +1,5 @@
 import type { UserType } from '@/constants/enums.js';
+import type { PlatformContext, TenantContext } from '@/utils/tenantContext.js';
 
 export interface ValidatedRequestParts {
   body?: unknown;
@@ -36,6 +37,8 @@ declare global {
       correlationId: string;
       validated?: ValidatedRequestParts;
       auth?: AuthenticatedRequestContext;
+      tenant?: Readonly<TenantContext>;
+      platformContext?: Readonly<PlatformContext>;
     }
   }
 }
