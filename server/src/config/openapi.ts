@@ -10,6 +10,12 @@ import {
   requestPasswordResetSchema,
 } from '@/validations/auth.validation.js';
 import {
+  updateFirmApprovalFlagsSchema,
+  updateFirmNumberingPrefixesSchema,
+  updateFirmPrivacyFlagsSchema,
+  updateFirmProfileSettingsSchema,
+} from '@/validations/firmSettings.validation.js';
+import {
   changePlatformAdminStatusSchema,
   createPlatformAdminSchema,
   updatePlatformAdminSchema,
@@ -1385,6 +1391,278 @@ export function buildOpenApiDocument(options: BuildOpenApiOptions = {}): Record<
           },
           '409': {
             description: 'Assignment has already been ended',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/firm-settings`]: {
+      get: {
+        operationId: 'getFirmSettings',
+        summary:
+          'Get singleton firm profile and operational settings (auto-initializes defaults; masks PAN/GSTIN/bank when canViewTaxAndBankDetails is false)',
+        tags: ['Firm Settings'],
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Firm settings DTO (tax/bank masked if unauthorized)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Missing FIRM_MASTER.VIEW or platformAdmin session',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+      patch: {
+        operationId: 'updateFirmProfileSettings',
+        summary:
+          'Update firm profile, contact, PAN, single primary GSTIN, single bankAccount, terms, and expense categories with optimistic version lock (Firm Admin only)',
+        tags: ['Firm Settings'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(updateFirmProfileSettingsSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Updated firm settings with incremented version',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Validation error, OOS-11 violation, or PAN/GSTIN mismatch',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Firm Admin access required or tenant spoofing rejected',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '409': {
+            description: 'Optimistic lock mismatch (CONFLICT_STALE_VERSION)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/firm-settings/numbering`]: {
+      patch: {
+        operationId: 'updateFirmNumberingPrefixes',
+        summary:
+          'Update firm FY numbering prefixes, padding, and separator with pairwise uniqueness and optimistic version lock (Firm Admin only)',
+        tags: ['Firm Settings'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(updateFirmNumberingPrefixesSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Updated firm settings with new numbering prefixes and version',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Duplicate prefix collision or invalid format',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Firm Admin access required or tenant spoofing rejected',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '409': {
+            description: 'Optimistic lock mismatch (CONFLICT_STALE_VERSION)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/firm-settings/numbering/counters`]: {
+      get: {
+        operationId: 'listFirmNumberingCounters',
+        summary:
+          'List active firm-scoped FY sequence counters and next-number previews (never leaks platform or other firms)',
+        tags: ['Firm Settings'],
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'financialYear',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', pattern: '^\\d{4}-\\d{2}$' },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Firm FY sequence counters and previews',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Invalid financialYear query parameter',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Firm Admin access required or tenant spoofing rejected',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/firm-settings/approvals`]: {
+      patch: {
+        operationId: 'updateFirmApprovalFlags',
+        summary:
+          'Update or prospectively schedule the 5 firm approval toggles with optimistic version lock and audit trail (Firm Admin only)',
+        tags: ['Firm Settings'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(updateFirmApprovalFlagsSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description:
+              'Updated firm settings with effective approval flags, aliases, and incremented version',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Backdated effectiveFrom, invalid payload, or missing reason',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Firm Admin access required or tenant spoofing rejected',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '409': {
+            description: 'Optimistic lock mismatch (CONFLICT_STALE_VERSION)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/firm-settings/privacy`]: {
+      patch: {
+        operationId: 'updateFirmPrivacyFlags',
+        summary:
+          'Update firm opt-in allowGroupFinanceSummary privacy toggle with optimistic version lock and audit trail (Firm Admin only)',
+        tags: ['Firm Settings'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: toOpenApiSchema(updateFirmPrivacyFlagsSchema) },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Updated firm settings with privacy toggle and incremented version',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Invalid payload or missing reason',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Firm Admin access required or tenant spoofing rejected',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '409': {
+            description: 'Optimistic lock mismatch (CONFLICT_STALE_VERSION)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+        },
+      },
+    },
+    [`${apiPrefix}/firm-settings/audit-events`]: {
+      get: {
+        operationId: 'listFirmSettingsAuditEvents',
+        summary:
+          'List paginated append-only firm_settings governance audit events strictly for the active firm (respects canViewAuditDiffs)',
+        tags: ['Firm Settings'],
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'page',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, default: 1 },
+          },
+          {
+            name: 'limit',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: 'sortOrder',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Paginated firm settings audit events (zero IP/device metadata)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          },
+          '400': {
+            description: 'Invalid pagination or sort query parameter',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
+            },
+          },
+          '403': {
+            description: 'Firm Admin access required or tenant spoofing rejected',
             content: {
               'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } },
             },

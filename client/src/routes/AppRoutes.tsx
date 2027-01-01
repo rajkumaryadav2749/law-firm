@@ -9,6 +9,7 @@ import { PlatformLoginPage } from '@/features/auth/pages/PlatformLoginPage';
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage';
 import { SessionExpiredPage } from '@/features/auth/pages/SessionExpiredPage';
 import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage';
+import { FirmSettingsPage } from '@/features/firm-settings/pages/FirmSettingsPage';
 import { PlatformFirmDetailPage } from '@/features/platform-firms/pages/PlatformFirmDetailPage';
 import { PlatformFirmsPage } from '@/features/platform-firms/pages/PlatformFirmsPage';
 import { MyAssignedProjectsPage } from '@/features/project-assignments/pages/MyAssignedProjectsPage';
@@ -116,6 +117,17 @@ export function AppRoutes() {
           <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
             <ShellLayout mode="authenticated" activeNavKeyOverride="role-templates">
               <RoleTemplateDetailPage />
+            </ShellLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/firm/settings"
+        element={
+          <ProtectedRoute allowedActorTypes={['firmUser']} allowedUserTypes={['firmAdmin']}>
+            <ShellLayout mode="authenticated" activeNavKeyOverride="settings">
+              <FirmSettingsPage />
             </ShellLayout>
           </ProtectedRoute>
         }

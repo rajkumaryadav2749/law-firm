@@ -10,6 +10,7 @@ import { createErrorHandler, notFoundHandler } from '@/middlewares/errorHandler.
 import { createApiRateLimiter, type RateLimiterOptions } from '@/middlewares/rateLimit.js';
 import { requestContextMiddleware } from '@/middlewares/requestContext.js';
 import type { AuthRouterDeps } from '@/routes/auth.routes.js';
+import type { FirmSettingsRouterDeps } from '@/routes/firmSettings.routes.js';
 import { createApiRouter } from '@/routes/index.js';
 import type { PlatformAdminRouterDeps } from '@/routes/platformAdmin.routes.js';
 import type {
@@ -37,6 +38,7 @@ export interface CreateAppOptions {
   users?: UserRouterDeps;
   roleTemplates?: RoleTemplateRouterDeps;
   projectAssignments?: ProjectAssignmentRouterDeps;
+  firmSettings?: FirmSettingsRouterDeps;
 }
 
 const DEFAULT_CORS_ORIGINS = ['http://localhost:5173'] as const;
@@ -140,6 +142,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       users: options.users,
       roleTemplates: options.roleTemplates,
       projectAssignments: options.projectAssignments,
+      firmSettings: options.firmSettings,
     }),
   );
 

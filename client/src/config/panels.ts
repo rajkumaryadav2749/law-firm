@@ -354,7 +354,7 @@ export const PANEL_DEFINITIONS: Record<PanelId, PanelConfig> = {
       {
         key: 'settings',
         label: 'Firm Settings',
-        route: '/app/settings',
+        route: '/firm/settings',
         icon: 'settings',
         description: 'FY numbering, 5 approval toggles, and group finance privacy flag.',
       },

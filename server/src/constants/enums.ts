@@ -34,6 +34,26 @@ export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 export const SEQUENCE_SCOPE_TYPES = ['platform', 'firm'] as const;
 export type SequenceScopeType = (typeof SEQUENCE_SCOPE_TYPES)[number];
 
+export const PLATFORM_SEQUENCE_NUMBER_TYPES = ['sharedClient', 'sharedCase'] as const;
+export type PlatformSequenceNumberType = (typeof PLATFORM_SEQUENCE_NUMBER_TYPES)[number];
+
+export const FIRM_SEQUENCE_NUMBER_TYPES = [
+  'file',
+  'invoice',
+  'receipt',
+  'creditNote',
+  'counselPayment',
+  'journal',
+  'adjustment',
+] as const;
+export type FirmSequenceNumberType = (typeof FIRM_SEQUENCE_NUMBER_TYPES)[number];
+
+export const SEQUENCE_NUMBER_TYPES = [
+  ...PLATFORM_SEQUENCE_NUMBER_TYPES,
+  ...FIRM_SEQUENCE_NUMBER_TYPES,
+] as const;
+export type SequenceNumberType = (typeof SEQUENCE_NUMBER_TYPES)[number];
+
 export const APPROVAL_STATUSES = ['notRequired', 'pending', 'approved', 'rejected'] as const;
 export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
 
@@ -273,3 +293,9 @@ export const REPORT_EXPORT_JOB_STATUSES = [
   'expired',
 ] as const;
 export type ReportExportJobStatus = (typeof REPORT_EXPORT_JOB_STATUSES)[number];
+
+export const BANK_ACCOUNT_TYPES = ['current', 'savings', 'overdraft'] as const;
+export type BankAccountType = (typeof BANK_ACCOUNT_TYPES)[number];
+
+export const NUMBERING_SEPARATORS = ['/', '-'] as const;
+export type NumberingSeparator = (typeof NUMBERING_SEPARATORS)[number];

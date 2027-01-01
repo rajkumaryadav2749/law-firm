@@ -74,6 +74,7 @@ const IMPLEMENTED_PLATFORM_NAV_KEYS = new Set(['dashboard', 'firms']);
 function resolveLiveFirmNavRoute(panelId: PanelId, navKey: string): string | undefined {
   if (navKey === 'dashboard') return '/firm';
   if (navKey === 'assignments' && panelId === 'firm-admin') return '/firm/assignments';
+  if (navKey === 'settings' && panelId === 'firm-admin') return '/firm/settings';
   if (navKey === 'projects' && (panelId === 'user' || panelId === 'staff')) {
     return '/firm/assigned-projects';
   }
@@ -596,6 +597,9 @@ export function ShellLayout({
                               </Button>
                               <Button asChild variant="secondary" size="sm">
                                 <Link to="/firm/roles">Role Templates</Link>
+                              </Button>
+                              <Button asChild variant="secondary" size="sm">
+                                <Link to="/firm/settings">Configure Firm Settings</Link>
                               </Button>
                             </>
                           ) : (

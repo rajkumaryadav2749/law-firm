@@ -3,6 +3,10 @@ import { Router } from 'express';
 import { buildOpenApiDocument } from '@/config/openapi.js';
 import type { ReadinessChecker } from '@/controllers/health.controller.js';
 import { type AuthRouterDeps, createAuthRouter } from '@/routes/auth.routes.js';
+import {
+  createFirmSettingsRouter,
+  type FirmSettingsRouterDeps,
+} from '@/routes/firmSettings.routes.js';
 import { createHealthRouter } from '@/routes/health.routes.js';
 import {
   createPlatformAdminRouter,
@@ -35,6 +39,7 @@ export interface CreateApiRouterOptions {
   users?: UserRouterDeps;
   roleTemplates?: RoleTemplateRouterDeps;
   projectAssignments?: ProjectAssignmentRouterDeps;
+  firmSettings?: FirmSettingsRouterDeps;
 }
 
 /**
@@ -76,6 +81,10 @@ export function createApiRouter(options: CreateApiRouterOptions = {}): Router {
       '/project-assignments',
       createProjectAssignmentRouter(options.projectAssignments),
     );
+  }
+
+  if (options.firmSettings) {
+    apiRouter.use('/firm-settings', createFirmSettingsRouter(options.firmSettings));
   }
 
   if (options.enableOpenApiDocs === true) {

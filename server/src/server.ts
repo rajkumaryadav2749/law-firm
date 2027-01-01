@@ -11,10 +11,13 @@ import {
   createAuthSessionService,
   createMongooseAuthSessionStore,
 } from '@/services/authSession.service.js';
+import { createFirmSettingsService } from '@/services/firmSettings.service.js';
+import { createPermissionEvaluationService } from '@/services/permissionEvaluation.service.js';
 import { createPlatformAdminService } from '@/services/platformAdmin.service.js';
 import { createPlatformFirmService } from '@/services/platformFirm.service.js';
 import { createProjectAssignmentService } from '@/services/projectAssignment.service.js';
 import { createRoleTemplateService } from '@/services/roleTemplate.service.js';
+import { createSequenceCounterService } from '@/services/sequenceCounter.service.js';
 import { createUserService } from '@/services/user.service.js';
 import { buildCookiePolicyFromEnv } from '@/utils/authCookies.js';
 import { setupGracefulShutdown } from '@/utils/gracefulShutdown.js';
@@ -84,6 +87,9 @@ async function bootstrap(): Promise<void> {
   const userService = createUserService({ auditService });
   const roleTemplateService = createRoleTemplateService({ auditService });
   const projectAssignmentService = createProjectAssignmentService({ auditService });
+  const firmSettingsService = createFirmSettingsService({ auditService });
+  const sequenceCounterService = createSequenceCounterService({ auditService });
+  const permissionService = createPermissionEvaluationService();
 
   const app = createApp({
     apiPrefix: env.API_PREFIX,
@@ -136,6 +142,13 @@ async function bootstrap(): Promise<void> {
     },
     projectAssignments: {
       projectAssignmentService,
+      jwtConfig,
+      verifyLivePrincipal,
+    },
+    firmSettings: {
+      firmSettingsService,
+      sequenceCounterService,
+      permissionService,
       jwtConfig,
       verifyLivePrincipal,
     },
